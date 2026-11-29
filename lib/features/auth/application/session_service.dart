@@ -76,7 +76,11 @@ final class SessionChangedException implements Exception {
   @override
   String toString() => 'The session changed while the request was running.';
 }
-
+final class NetworkUnavailableException implements Exception {
+  const NetworkUnavailableException();
+  @override
+  String toString() => 'No network connection. Please retry when online.';
+}
 final class SessionSnapshot {
   const SessionSnapshot({
     required this.sessionVersion,
@@ -89,11 +93,18 @@ final class SessionSnapshot {
 }
 
 final class SessionService {
-  SessionService(this._loginFlow, this._tokenStorage, this._authApi);
+  SessionService(
+      this._loginFlow,
+      this._tokenStorage,
+      this._authApi,
+      {Future<bool> Function()? isNetworkAvailable}
+  ) : _isNetworkAvailable = isNetworkAvailable ?? _assumeNetworkAvailable;
 
   final LoginFlow _loginFlow;
   final RefreshTokenStore _tokenStorage;
   final AuthApi _authApi;
+  final Future<bool> Function() _isNetworkAvailable;
+  static Future<bool> _assumeNetworkAvailable() async => true;
 
   String? _accessToken;
   bool _refreshBlocked = false;
@@ -269,6 +280,17 @@ final class SessionService {
 
     if (refreshToken == null || refreshToken.isEmpty) {
       throw StateError('No stored refresh token. Please log in.');
+    }
+    bool networkAvailable;
+    try{
+      networkAvailable = await _isNetworkAvailable();
+    }catch(_){
+      _accessToken = null;
+      throw const NetworkUnavailableException();
+    }
+    if(!networkAvailable){
+      _accessToken = null;
+      throw const NetworkUnavailableException();
     }
     try {
       await _tokenStorage.markRefreshPending();
