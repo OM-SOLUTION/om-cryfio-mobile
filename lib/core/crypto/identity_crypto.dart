@@ -5,6 +5,8 @@ import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/helpers.dart' show randomBytes;
 import 'package:om_cryfio/core/crypto/password_derivation.dart';
 
+/// Holds X25519 key material in memory.
+/// Keep access restricted. Never log, serialize, or send [privateKey].
 final class IdentityKeyPair {
   IdentityKeyPair({required this._privateKey, required this.publicKey});
 
