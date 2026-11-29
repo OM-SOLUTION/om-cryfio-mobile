@@ -17,6 +17,18 @@ final class PasswordDerivation {
     required int iterations,
     required int parallelism,
   }) async {
+    if (salt.length != 16) {
+      throw ArgumentError.value(
+        salt.length,
+        'salt',
+        'The current identity backup format requires a 16-byte salt.',
+      );
+    }
+
+    if (memoryKiB < 64 * 1024 || iterations < 3 || parallelism < 4) {
+      throw ArgumentError('Unsupported Argon2id parameters.');
+    }
+
     final rootKey = await Argon2id(
       memory: memoryKiB,
       iterations: iterations,
