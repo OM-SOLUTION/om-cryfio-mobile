@@ -106,9 +106,7 @@ void main() {
         onRequest: (options, handler) {
           expect(options.method, 'POST');
           expect(options.path, '/api/v1/auth/refresh');
-          expect(options.data, {
-            'refreshToken': 'old-test-refresh-token',
-          });
+          expect(options.data, {'refreshToken': 'old-test-refresh-token'});
 
           handler.resolve(
             Response<dynamic>(
@@ -137,5 +135,70 @@ void main() {
     expect(tokens.refreshToken, 'new-test-refresh-token');
 
     dio.close();
+  });
+  test('preserves the backend status code for a rejected refresh', () async {
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8080'));
+    addTearDown(() => dio.close());
+
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.badResponse,
+              response: Response<dynamic>(
+                requestOptions: options,
+                statusCode: 401,
+                data: {'message': 'Refresh token is invalid.'},
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    await expectLater(
+      AuthApi(dio).refreshTokens(refreshToken: 'test-token'),
+      throwsA(
+        isA<AuthApiException>()
+            .having((error) => error.statusCode, 'statusCode', 401)
+            .having(
+              (error) => error.message,
+              'message',
+              'Refresh token is invalid.',
+            ),
+      ),
+    );
+  });
+
+  test('has no status code when the backend cannot be reached', () async {
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8080'));
+    addTearDown(() => dio.close());
+
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.connectionError,
+              error: 'Simulated connection failure',
+            ),
+          );
+        },
+      ),
+    );
+
+    await expectLater(
+      AuthApi(dio).refreshTokens(refreshToken: 'test-token'),
+      throwsA(
+        isA<AuthApiException>().having(
+          (error) => error.statusCode,
+          'statusCode',
+          isNull,
+        ),
+      ),
+    );
   });
 }

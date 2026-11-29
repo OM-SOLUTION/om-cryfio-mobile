@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
-final class SrpLoginChallenge{
+
+final class SrpLoginChallenge {
   const SrpLoginChallenge({
     required this.challengeId,
     required this.passwordKdfSalt,
@@ -7,7 +8,7 @@ final class SrpLoginChallenge{
     required this.passwordKdfIterations,
     required this.passwordKdfParallelism,
     required this.passwordKdfOutputBytes,
-    required this.serverPublicValue
+    required this.serverPublicValue,
   });
   final String challengeId;
   final String passwordKdfSalt;
@@ -17,7 +18,8 @@ final class SrpLoginChallenge{
   final int passwordKdfOutputBytes;
   final String serverPublicValue;
 }
-final class SrpLoginResult{
+
+final class SrpLoginResult {
   const SrpLoginResult({
     required this.serverProof,
     required this.accessToken,
@@ -27,112 +29,125 @@ final class SrpLoginResult{
   final String accessToken;
   final String refreshToken;
 }
+
 final class AuthApiException implements Exception {
-  const AuthApiException(this.message);
+  const AuthApiException(this.message, {this.statusCode});
+
   final String message;
+  final int? statusCode;
   @override
   String toString() => 'AuthApiException: $message';
 }
+
 final class RefreshedTokens {
   const RefreshedTokens({
     required this.accessToken,
-    required this.refreshToken
+    required this.refreshToken,
   });
   final String accessToken;
   final String refreshToken;
 }
+
 final class AuthApi {
   AuthApi(this._dio);
   final Dio _dio;
   Future<SrpLoginChallenge> startSrpLogin({
     required String email,
-    required String clientPublicValue
+    required String clientPublicValue,
   }) async {
-    try{
+    try {
       final response = await _dio.post<dynamic>(
-          '/api/v1/auth/srp/start',
-        data: {
-          'email' : email,
-          'clientPublicValue': clientPublicValue
-        },
+        '/api/v1/auth/srp/start',
+        data: {'email': email, 'clientPublicValue': clientPublicValue},
       );
       final data = _successData(response);
       return SrpLoginChallenge(
-          challengeId: data['challengeId'] as String,
-          passwordKdfSalt: data['passwordKdfSalt'] as String,
-          passwordKdfMemoryKiB: data['passwordKdfMemoryKiB'] as int,
-          passwordKdfIterations: data['passwordKdfIterations'] as int,
-          passwordKdfParallelism: data['passwordKdfParallelism'] as int,
-          passwordKdfOutputBytes: data['passwordKdfOutputBytes'] as int,
-          serverPublicValue: data['serverPublicValue'] as String,
+        challengeId: data['challengeId'] as String,
+        passwordKdfSalt: data['passwordKdfSalt'] as String,
+        passwordKdfMemoryKiB: data['passwordKdfMemoryKiB'] as int,
+        passwordKdfIterations: data['passwordKdfIterations'] as int,
+        passwordKdfParallelism: data['passwordKdfParallelism'] as int,
+        passwordKdfOutputBytes: data['passwordKdfOutputBytes'] as int,
+        serverPublicValue: data['serverPublicValue'] as String,
       );
-    } on DioException catch (error){
+    } on DioException catch (error) {
       throw _dioError(error);
     }
   }
+
   Future<SrpLoginResult> finishSrpLogin({
     required String challengeId,
     required String clientProof,
-    required String deviceName
+    required String deviceName,
   }) async {
     try {
       final response = await _dio.post<dynamic>(
         '/api/v1/auth/srp/finish',
         data: {
-          'challengeId' : challengeId,
-          'clientProof' : clientProof,
-          'deviceName' : deviceName,
+          'challengeId': challengeId,
+          'clientProof': clientProof,
+          'deviceName': deviceName,
         },
       );
       final data = _successData(response);
       return SrpLoginResult(
-          serverProof: data['serverProof'] as String,
-          accessToken: data['accessToken'] as String,
-          refreshToken: data['refreshToken'] as String
+        serverProof: data['serverProof'] as String,
+        accessToken: data['accessToken'] as String,
+        refreshToken: data['refreshToken'] as String,
       );
-    } on DioException catch (error){
+    } on DioException catch (error) {
       throw _dioError(error);
     }
   }
-  Future<RefreshedTokens> refreshTokens({
-    required String refreshToken
-  }) async {
-    try{
+
+  Future<RefreshedTokens> refreshTokens({required String refreshToken}) async {
+    try {
       final response = await _dio.post<dynamic>(
         '/api/v1/auth/refresh',
-        data: {
-          'refreshToken': refreshToken,
-        }
+        data: {'refreshToken': refreshToken},
       );
       final data = _successData(response);
       return RefreshedTokens(
-          accessToken: data['accessToken'] as String,
-          refreshToken: data['refreshToken'] as String
+        accessToken: data['accessToken'] as String,
+        refreshToken: data['refreshToken'] as String,
       );
-    } on  DioException catch (error){
+    } on DioException catch (error) {
       throw _dioError(error);
     }
   }
-  Map<String,dynamic> _successData(Response<dynamic> response){
-    if(response.data is! Map){
+
+  Map<String, dynamic> _successData(Response<dynamic> response) {
+    if (response.data is! Map) {
       throw const AuthApiException('Backend returned an invalid response.');
     }
-    final body = Map<String,dynamic>.from(response.data as Map);
-    if(body['success'] != true){
-      throw AuthApiException(body['message'] as String? ?? 'Authentication was rejected.');
+    final body = Map<String, dynamic>.from(response.data as Map);
+    if (body['success'] != true) {
+      throw AuthApiException(
+        body['message'] as String? ?? 'Authentication was rejected.',
+      );
     }
     if (body['data'] is! Map) {
-      throw const AuthApiException('Backend response does not contain authentication data.',);
+      throw const AuthApiException(
+        'Backend response does not contain authentication data.',
+      );
     }
 
-    return Map<String,dynamic>.from(body['data'] as Map);
+    return Map<String, dynamic>.from(body['data'] as Map);
   }
 
-  AuthApiException _dioError(DioException error){
+  AuthApiException _dioError(DioException error) {
     final body = error.response?.data;
-    if(body is Map && body['message'] is String){
-      return AuthApiException(body['message'] as String);
+    final statusCode = error.response?.statusCode;
+
+    if (body is Map && body['message'] is String) {
+      return AuthApiException(
+        body['message'] as String,
+        statusCode: statusCode,
+      );
     }
-    return AuthApiException('Authentication request failed: ${error.message}');
+    return AuthApiException(
+      'Authentication request failed: ${error.message}',
+      statusCode: statusCode,
+    );
   }
 }

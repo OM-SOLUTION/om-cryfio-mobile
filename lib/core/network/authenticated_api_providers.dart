@@ -4,12 +4,13 @@ import 'package:om_cryfio/core/network/api_providers.dart';
 import 'package:om_cryfio/core/network/authenticated_api_client.dart';
 import 'package:om_cryfio/features/auth/application/session_providers.dart';
 
-final authenticatedApiClientProvider = Provider<Dio>((ref){
+final authenticatedApiClientProvider = Provider<Dio>((ref) {
   final apiClient = ref.watch(apiClientProvider);
   final session = ref.watch(sessionServiceProvider);
   final dio = createAuthenticatedApiClient(
-      baseUrl: apiClient.dio.options.baseUrl,
-      getAccessToken: () => session.accessToken,
+    baseUrl: apiClient.dio.options.baseUrl,
+    getAccessToken: () => session.accessToken,
+    session: session,
   );
   ref.onDispose(dio.close);
   return dio;

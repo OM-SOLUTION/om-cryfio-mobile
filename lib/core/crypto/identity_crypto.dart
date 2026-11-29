@@ -1,13 +1,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/helpers.dart' show randomBytes;
 import 'package:om_cryfio/core/crypto/password_derivation.dart';
+
 final class IdentityKeyPair {
-  IdentityKeyPair({
-    required this._privateKey,
-    required this.publicKey,
-  });
+  IdentityKeyPair({required this._privateKey, required this.publicKey});
 
   final Uint8List _privateKey;
   final Uint8List publicKey;
@@ -22,10 +21,7 @@ final class IdentityKeyPair {
   SimpleKeyPairData toX25519KeyPair() {
     return SimpleKeyPairData(
       _privateKey,
-      publicKey: SimplePublicKey(
-        publicKey,
-        type: KeyPairType.x25519,
-      ),
+      publicKey: SimplePublicKey(publicKey, type: KeyPairType.x25519),
       type: KeyPairType.x25519,
     );
   }
@@ -84,13 +80,17 @@ final class EncryptedIdentityBackup {
 
     final backup = EncryptedIdentityBackup(
       version: json['version'] as int,
-      publicKey: Uint8List.fromList(base64Url.decode(json['publicKey'] as String)),
+      publicKey: Uint8List.fromList(
+        base64Url.decode(json['publicKey'] as String),
+      ),
       salt: Uint8List.fromList(base64Url.decode(kdf['salt'] as String)),
       memoryKiB: kdf['memoryKiB'] as int,
       iterations: kdf['iterations'] as int,
       parallelism: kdf['parallelism'] as int,
       nonce: Uint8List.fromList(base64Url.decode(cipher['nonce'] as String)),
-      ciphertext: Uint8List.fromList(base64Url.decode(cipher['ciphertext'] as String),),
+      ciphertext: Uint8List.fromList(
+        base64Url.decode(cipher['ciphertext'] as String),
+      ),
       mac: Uint8List.fromList(base64Url.decode(cipher['tag'] as String)),
     );
 
@@ -108,14 +108,13 @@ final class EncryptedIdentityBackup {
     return backup;
   }
 }
-final class PreparedIdentityBackup{
-  const PreparedIdentityBackup({
-    required this.backup,
-    required this.srpInput
-  });
+
+final class PreparedIdentityBackup {
+  const PreparedIdentityBackup({required this.backup, required this.srpInput});
   final EncryptedIdentityBackup backup;
-  final  SecretKey srpInput;
+  final SecretKey srpInput;
 }
+
 final class IdentityCrypto {
   static const _backupFormatVersion = 1;
   static const _memoryKiB = 64 * 1024;
@@ -141,58 +140,61 @@ final class IdentityCrypto {
     required IdentityKeyPair identity,
   }) async {
     final result = await prepareIdentityBackup(
-        password: password,
-        accountId: accountId,
-        identity: identity
+      password: password,
+      accountId: accountId,
+      identity: identity,
     );
     return result.backup;
   }
+
   Future<PreparedIdentityBackup> prepareIdentityBackup({
     required String password,
     required String accountId,
-    required IdentityKeyPair identity
+    required IdentityKeyPair identity,
   }) async {
-    final salt = randomBytes(16,random: SecureRandom.system);
+    final salt = randomBytes(16, random: SecureRandom.system);
     final keys = await PasswordDerivation().derive(
-        password: password,
-        salt: salt,
-        memoryKiB: _memoryKiB,
-        iterations: _iterations,
-        parallelism: _parallelism
+      password: password,
+      salt: salt,
+      memoryKiB: _memoryKiB,
+      iterations: _iterations,
+      parallelism: _parallelism,
     );
-    final payload = Uint8List.fromList(utf8.encode(
-      jsonEncode({
-        'version': _backupFormatVersion,
-        'curve': 'X25519',
-        'privateKey': base64UrlEncode(identity.privateKey),
-        'publicKey': base64UrlEncode(identity.publicKey)
-      }),
-    ),
+    final payload = Uint8List.fromList(
+      utf8.encode(
+        jsonEncode({
+          'version': _backupFormatVersion,
+          'curve': 'X25519',
+          'privateKey': base64UrlEncode(identity.privateKey),
+          'publicKey': base64UrlEncode(identity.publicKey),
+        }),
+      ),
     );
-    try{
+    try {
       final secretBox = await _aesGcm.encrypt(
-          payload,
-          secretKey: keys.backupKey,
-          aad: _backupAad(accountId)
+        payload,
+        secretKey: keys.backupKey,
+        aad: _backupAad(accountId),
       );
       return PreparedIdentityBackup(
-          backup: EncryptedIdentityBackup(
-              version: _backupFormatVersion,
-              publicKey: identity.publicKey,
-              salt: salt,
-              memoryKiB: _memoryKiB,
-              iterations: _iterations,
-              parallelism: _parallelism,
-              nonce: Uint8List.fromList(secretBox.nonce),
-              ciphertext: Uint8List.fromList(secretBox.cipherText),
-              mac: Uint8List.fromList(secretBox.mac.bytes)
-          ),
-          srpInput: keys.srpInput
+        backup: EncryptedIdentityBackup(
+          version: _backupFormatVersion,
+          publicKey: identity.publicKey,
+          salt: salt,
+          memoryKiB: _memoryKiB,
+          iterations: _iterations,
+          parallelism: _parallelism,
+          nonce: Uint8List.fromList(secretBox.nonce),
+          ciphertext: Uint8List.fromList(secretBox.cipherText),
+          mac: Uint8List.fromList(secretBox.mac.bytes),
+        ),
+        srpInput: keys.srpInput,
       );
     } finally {
-      payload.fillRange(0, payload.length,0);
+      payload.fillRange(0, payload.length, 0);
     }
   }
+
   Future<IdentityKeyPair> decryptPrivateKeyBackup({
     required String password,
     required String accountId,
@@ -207,7 +209,7 @@ final class IdentityCrypto {
     );
 
     final cleartext = await _aesGcm.decrypt(
-      SecretBox(backup.ciphertext,nonce: backup.nonce,mac: Mac(backup.mac),),
+      SecretBox(backup.ciphertext, nonce: backup.nonce, mac: Mac(backup.mac)),
       secretKey: kek,
       aad: _backupAad(accountId),
     );
@@ -215,14 +217,21 @@ final class IdentityCrypto {
     final bytes = Uint8List.fromList(cleartext);
 
     try {
-      final payload = Map<String, dynamic>.from(jsonDecode(utf8.decode(bytes)) as Map,);
-      if (payload['version'] != _backupFormatVersion ||payload['curve'] != 'X25519') {
+      final payload = Map<String, dynamic>.from(
+        jsonDecode(utf8.decode(bytes)) as Map,
+      );
+      if (payload['version'] != _backupFormatVersion ||
+          payload['curve'] != 'X25519') {
         throw const FormatException('Unsupported identity backup format.');
       }
 
       final identity = IdentityKeyPair(
-        privateKey: Uint8List.fromList(base64Url.decode(payload['privateKey'] as String),),
-        publicKey: Uint8List.fromList(base64Url.decode(payload['publicKey'] as String),),
+        privateKey: Uint8List.fromList(
+          base64Url.decode(payload['privateKey'] as String),
+        ),
+        publicKey: Uint8List.fromList(
+          base64Url.decode(payload['publicKey'] as String),
+        ),
       );
 
       if (identity.publicKey.length != 32 ||
@@ -247,16 +256,16 @@ final class IdentityCrypto {
     required int parallelism,
   }) async {
     final keys = await PasswordDerivation().derive(
-        password: password,
-        salt: salt,
-        memoryKiB: memoryKiB,
-        iterations: iterations,
-        parallelism: parallelism
+      password: password,
+      salt: salt,
+      memoryKiB: memoryKiB,
+      iterations: iterations,
+      parallelism: parallelism,
     );
     return keys.backupKey;
   }
 
   List<int> _backupAad(String accountId) {
-    return utf8.encode('om-cryfio/identity-backup/v1|account-id:$accountId',);
+    return utf8.encode('om-cryfio/identity-backup/v1|account-id:$accountId');
   }
 }

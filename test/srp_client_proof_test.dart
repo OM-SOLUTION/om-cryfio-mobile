@@ -45,32 +45,21 @@ void main() {
 
     final proof = await generator.calculateClientProof(
       email: 'test@example.com',
-      salt: Uint8List.fromList(
-        List<int>.generate(16, (index) => index),
-      ),
-      srpInput: SecretKey(
-        List<int>.generate(32, (index) => index + 1),
-      ),
+      salt: Uint8List.fromList(List<int>.generate(16, (index) => index)),
+      srpInput: SecretKey(List<int>.generate(32, (index) => index + 1)),
       ephemeral: ephemeral,
       encodedServerPublicValue: encodedB,
     );
 
-    expect(
-      proof.clientProof,
-      '7Sanbel5SBxOrDd4YqBuNKQB02BVvIwYisHO5yBSMUc',
-    );
+    expect(proof.clientProof, '7Sanbel5SBxOrDd4YqBuNKQB02BVvIwYisHO5yBSMUc');
 
     expect(
-      proof.verifyServerProof(
-        'aNDJkwCdzcqpUu0Azq9y77Gjvspnz5Rl4GO3AvrX49o',
-      ),
+      proof.verifyServerProof('aNDJkwCdzcqpUu0Azq9y77Gjvspnz5Rl4GO3AvrX49o'),
       isTrue,
     );
 
     expect(
-      proof.verifyServerProof(
-        'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-      ),
+      proof.verifyServerProof('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'),
       isFalse,
     );
   });
