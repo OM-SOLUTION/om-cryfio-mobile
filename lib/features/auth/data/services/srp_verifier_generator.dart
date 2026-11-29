@@ -50,6 +50,52 @@ final class SrpClientProof {
   }
 }
 
+final class SrpLoginEphemeral {
+  const SrpLoginEphemeral({
+    required this.privateValue,
+    required this.publicValue
+  });
+  final BigInt privateValue;
+  final Uint8List publicValue;
+  String get encodedPublicValue {
+    return base64UrlEncode(publicValue).replaceAll('=', '');
+  }
+}
+
+final class SrpClientProof {
+  SrpClientProof({
+    required this.clientProof,
+    required Uint8List expectedServerProof,
+  }) : _expectedServerProof = Uint8List.fromList(expectedServerProof);
+
+  /// Base64URL-encoded M1, sent to the backend.
+  final String clientProof;
+
+  final Uint8List _expectedServerProof;
+
+  /// Check the backend's M2 before accepting its tokens.
+  bool verifyServerProof(String encodedProof) {
+    try {
+      final received = base64Url.decode(
+        base64Url.normalize(encodedProof),
+      );
+
+      if (received.length != 32) {
+        return false;
+      }
+
+      var difference = 0;
+
+      for (var i = 0; i < 32; i++) {
+        difference |= received[i] ^ _expectedServerProof[i];
+      }
+
+      return difference == 0;
+    } on FormatException {
+      return false;
+    }
+  }
+}
 final class SrpVerifierGenerator {
   static final BigInt _prime = BigInt.parse(
     'FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD1'
@@ -106,6 +152,62 @@ final class SrpVerifierGenerator {
       inputBytes.fillRange(0, inputBytes.length, 0);
     }
   }
+  SrpLoginEphemeral createLoginEphemeral(){
+    final random = randomBytes(32, random: SecureRandom.system);
+    try{
+      final privateValue = _unsignedBigInt(random);
+      if(privateValue == BigInt.zero){
+        return createLoginEphemeral();
+      }
+      final publicValue = _generator.modPow(privateValue,_prime);
+      return SrpLoginEphemeral(
+          privateValue: privateValue,
+          publicValue: _toFixedLength(publicValue, 384)
+      );
+    }finally{
+      random.fillRange(0,random.length,0);
+    }
+  }
+  Future<SrpClientProof> calculateClientProof({
+    required String email,
+    required Uint8List salt,
+    required SecretKey srpInput,
+    required SrpLoginEphemeral ephemeral,
+    required String encodedServerPublicValue
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.isEmpty || salt.length != 16) {
+      throw ArgumentError('Invalid email or salt.');
+    }
+    final serverBytes = base64Url.decode(base64Url.normalize(encodedServerPublicValue));
+    if(serverBytes.length != 384){
+      throw const FormatException('Server public value must contain exactly 384 bytes.');
+    }
+    final serverPublicValue = _unsignedBigInt(serverBytes);
+    if(serverPublicValue <= BigInt.zero || serverPublicValue >= _prime){
+      throw const FormatException('Invalid SRP server public value.');
+    }
+    final inputBytes = Uint8List.fromList(await srpInput.extractBytes());
+    try{
+      final identityAndInput = BytesBuilder(copy: false)
+          ..add(utf8.encode(normalizedEmail))
+          ..addByte(0x3a)
+          ..add(inputBytes);
+
+      final innerHash = await _sha256.hash(identityAndInput.takeBytes());
+      final xInput = BytesBuilder(copy: false)
+        ..add(salt)
+        ..add(innerHash.bytes);
+      final xHash = await _sha256.hash(xInput.takeBytes());
+      final x = _unsignedBigInt(xHash.bytes);
+
+      // k = H(PAD(N) || PAD(g))
+      final kInput = BytesBuilder(copy: false)
+        ..add(_toFixedLength(_prime, 384))
+        ..add(_toFixedLength(_generator, 384));
+
+      final kHash = await _sha256.hash(kInput.takeBytes());
+      final k = _unsignedBigInt(kHash.bytes);
 
   SrpLoginEphemeral createLoginEphemeral() {
     final random = randomBytes(32, random: SecureRandom.system);

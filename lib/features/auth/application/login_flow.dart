@@ -5,38 +5,40 @@ import 'package:om_cryfio/core/crypto/password_derivation.dart';
 import 'package:om_cryfio/features/auth/data/datasources/auth_api.dart';
 import 'package:om_cryfio/features/auth/data/services/srp_verifier_generator.dart';
 
-final class LoginTokens {
-  const LoginTokens({required this.accessToken, required this.refreshToken});
+final class LoginTokens  {
+  const LoginTokens({
+    required this.accessToken,
+    required this.refreshToken
+  });
   final String accessToken;
   final String refreshToken;
 }
-
-final class LoginFlowException implements Exception {
+final class LoginFlowException implements Exception{
   const LoginFlowException(this.message);
   final String message;
   @override
   String toString() => 'LoginFlowException: $message';
 }
-
 final class LoginFlow {
   LoginFlow(
-    this._api, {
-    PasswordDerivation? passwordDerivation,
-    SrpVerifierGenerator? srp,
-  }) : _passwordDerivation = passwordDerivation ?? PasswordDerivation(),
-       _srp = srp ?? SrpVerifierGenerator();
-
+    this._api,{
+      PasswordDerivation? passwordDerivation,
+      SrpVerifierGenerator? srp,
+    }
+  ) : _passwordDerivation = passwordDerivation ?? PasswordDerivation(),
+      _srp = srp ?? SrpVerifierGenerator();
+  
   final AuthApi _api;
   final PasswordDerivation _passwordDerivation;
   final SrpVerifierGenerator _srp;
-
+    
   Future<LoginTokens> login({
     required String email,
     required String password,
-    required String deviceName,
+    required String deviceName
   }) async {
     final normalizedEmail = email.trim().toLowerCase();
-    if (normalizedEmail.isEmpty || deviceName.trim().isEmpty) {
+    if(normalizedEmail.isEmpty || deviceName.trim().isEmpty){
       throw const LoginFlowException('Email and device name are required.');
     }
     final ephemeral = _srp.createLoginEphemeral();
