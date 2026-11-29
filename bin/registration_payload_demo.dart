@@ -61,27 +61,22 @@ Future<void> main() async {
   const password = 'demo-password-only-for-local-test';
 
   final crypto = RegistrationCryptoService();
-  final prepared = await crypto.prepare(
+
+  final encryptionMaterial = await crypto.createRegistrationPayload(
+    email: verified.email,
     password: password,
     accountId: verified.accountId,
   );
 
-  try {
-    // Step 4: upload only public/encrypted crypto material.
-    // No plaintext password or private key is in this request.
-    final completed = await api.uploadEncryptionMaterial(
-      registrationToken: verified.registrationToken,
-      encryptionMaterial: prepared.payload.toJson(),
-    );
+  final completed = await api.uploadEncryptionMaterial(
+    registrationToken: verified.registrationToken,
+    encryptionMaterial: encryptionMaterial,
+  );
 
-    print('\n3. Encryption material uploaded');
-    print('Account ID: ${completed.accountId}');
-    print('Final status: ${completed.status}');
-    print('Activated at: ${completed.activatedAt}');
-  } finally {
-    // Best-effort removal of the private-key bytes from this object.
-    prepared.destroy();
-  }
+  print('\n3. Encryption material uploaded');
+  print('Account ID: ${completed.accountId}');
+  print('Final status: ${completed.status}');
+  print('Activated at: ${completed.activatedAt}');
 
   print('\n========== REGISTRATION COMPLETE ==========');
 }

@@ -31,5 +31,5 @@ void main() {
     } finally {
       identity.destroy();
     }
-  },timeout: const Timeout(Duration(minutes: 2)));
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }

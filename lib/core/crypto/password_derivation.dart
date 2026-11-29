@@ -24,9 +24,11 @@ final class PasswordDerivation {
         'The current identity backup format requires a 16-byte salt.',
       );
     }
+
     if (memoryKiB < 64 * 1024 || iterations < 3 || parallelism < 4) {
       throw ArgumentError('Unsupported Argon2id parameters.');
     }
+
     final rootKey = await Argon2id(
       memory: memoryKiB,
       iterations: iterations,
@@ -35,12 +37,16 @@ final class PasswordDerivation {
     ).deriveKeyFromPassword(password: password, nonce: salt);
 
     final hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
+    final hkdfSalt = List<int>.filled(32, 0, growable: false);
+
     final backupKey = await hkdf.deriveKey(
       secretKey: rootKey,
+      nonce: hkdfSalt,
       info: utf8.encode('om-cryfio/identity-backup-kek/v1'),
     );
     final srpInput = await hkdf.deriveKey(
       secretKey: rootKey,
+      nonce: hkdfSalt,
       info: utf8.encode('om-cryfio/srp-password/v1'),
     );
 
