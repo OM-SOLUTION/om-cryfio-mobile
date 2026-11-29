@@ -39,29 +39,25 @@ Future<void> main() async {
   print('DEK length: ${rawFileKey.length} bytes');
 
   print('\nSTEP 2: Encrypt ${original.length} bytes');
-  final encryptedFile = await crypto.encryptBytes(
-    original,
-    fileKey: fileKey,
-  );
+  final encryptedFile = await crypto.encryptBytes(original, fileKey: fileKey);
 
   print('Public header:');
-  print(const JsonEncoder.withIndent('  ').convert(encryptedFile.header.toJson()));
+  print(
+    const JsonEncoder.withIndent('  ').convert(encryptedFile.header.toJson()),
+  );
 
   print('\nEncrypted chunks:');
   for (final chunk in encryptedFile.chunks) {
     print(
       'Chunk ${chunk.index}: '
-          'ciphertext=${chunk.ciphertext.length} bytes, '
-          'tag=${chunk.tag.length} bytes, '
-          'final=${chunk.isFinal}',
+      'ciphertext=${chunk.ciphertext.length} bytes, '
+      'tag=${chunk.tag.length} bytes, '
+      'final=${chunk.isFinal}',
     );
   }
 
   print('\nSTEP 3: Decrypt with the same DEK');
-  final recovered = await crypto.decryptBytes(
-    encryptedFile,
-    fileKey: fileKey,
-  );
+  final recovered = await crypto.decryptBytes(encryptedFile, fileKey: fileKey);
 
   print('Recovered bytes: ${recovered.length}');
   print('Original and recovered data match: ${sameBytes(original, recovered)}');
@@ -70,10 +66,7 @@ Future<void> main() async {
   encryptedFile.chunks.first.ciphertext[0] ^= 0x01;
 
   try {
-    await crypto.decryptBytes(
-      encryptedFile,
-      fileKey: fileKey,
-    );
+    await crypto.decryptBytes(encryptedFile, fileKey: fileKey);
 
     print('ERROR: changed ciphertext was accepted.');
   } on SecretBoxAuthenticationError {

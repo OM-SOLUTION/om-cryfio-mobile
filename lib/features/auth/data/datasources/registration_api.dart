@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
-final class StartRegistrationRequest{
+
+final class StartRegistrationRequest {
   const StartRegistrationRequest({
     required this.email,
     required this.firstName,
@@ -11,8 +12,8 @@ final class StartRegistrationRequest{
   final String lastName;
   final String username;
 
-  Map<String,dynamic> toJson(){
-    return  {
+  Map<String, dynamic> toJson() {
+    return {
       'email': email,
       'firstName': firstName,
       'lastName': lastName,
@@ -31,6 +32,7 @@ final class PendingRegistration {
   final String email;
   final String status;
 }
+
 final class VerifiedRegistration {
   const VerifiedRegistration({
     required this.accountId,
@@ -42,8 +44,8 @@ final class VerifiedRegistration {
   final String email;
   final String status;
   final String registrationToken;
-
 }
+
 final class CompletedRegistration {
   const CompletedRegistration({
     required this.accountId,
@@ -65,11 +67,11 @@ final class RegistrationApiException implements Exception {
 final class RegistrationApi {
   RegistrationApi(this._dio);
   final Dio _dio;
-  Future<PendingRegistration> start(StartRegistrationRequest request,)async {
-    try{
+  Future<PendingRegistration> start(StartRegistrationRequest request) async {
+    try {
       final response = await _dio.post<dynamic>(
-          '/api/v1/registrations',
-          data: request.toJson(),
+        '/api/v1/registrations',
+        data: request.toJson(),
       );
       final data = _successData(response);
       return PendingRegistration(
@@ -81,32 +83,39 @@ final class RegistrationApi {
       throw _dioError(error);
     }
   }
-  Future<VerifiedRegistration> verifyEmail({required String accountId, required String code,}) async {
-    try{
+
+  Future<VerifiedRegistration> verifyEmail({
+    required String accountId,
+    required String code,
+  }) async {
+    try {
       final response = await _dio.post<dynamic>(
         '/api/v1/registrations/$accountId/email-verification',
-        data: {'code':code},
+        data: {'code': code},
       );
       final data = _successData(response);
       return VerifiedRegistration(
-          accountId: data['accountId'] as String,
-          email: data['email'] as String,
-          status: data['status'] as String,
-          registrationToken: data['registrationToken'] as String,
+        accountId: data['accountId'] as String,
+        email: data['email'] as String,
+        status: data['status'] as String,
+        registrationToken: data['registrationToken'] as String,
       );
     } on DioException catch (error) {
       throw _dioError(error);
     }
   }
+
   Future<CompletedRegistration> uploadEncryptionMaterial({
     required String registrationToken,
-    required Map<String, dynamic> encryptionMaterial,})
-  async {
-    try{
+    required Map<String, dynamic> encryptionMaterial,
+  }) async {
+    try {
       final response = await _dio.put<dynamic>(
-          '/api/v1/registrations/encryption-material',
-          data: encryptionMaterial,
-          options: Options(headers:{'Authorization': 'Bearer $registrationToken'})
+        '/api/v1/registrations/encryption-material',
+        data: encryptionMaterial,
+        options: Options(
+          headers: {'Authorization': 'Bearer $registrationToken'},
+        ),
       );
       final data = _successData(response);
       return CompletedRegistration(
@@ -114,29 +123,38 @@ final class RegistrationApi {
         status: data['status'] as String,
         activatedAt: data['activatedAt'] as String?,
       );
-    }on DioException catch (error) {
+    } on DioException catch (error) {
       throw _dioError(error);
     }
   }
-  Map<String,dynamic> _successData(Response<dynamic> response){
-    if(response.data is! Map){
-      throw const RegistrationApiException('Backend returned an invalid response.');
+
+  Map<String, dynamic> _successData(Response<dynamic> response) {
+    if (response.data is! Map) {
+      throw const RegistrationApiException(
+        'Backend returned an invalid response.',
+      );
     }
-    final body = Map<String,dynamic>.from(response.data as Map);
-    if(body['success'] != true){
-      throw RegistrationApiException(body['message'] as String? ?? 'Request was rejected.');
+    final body = Map<String, dynamic>.from(response.data as Map);
+    if (body['success'] != true) {
+      throw RegistrationApiException(
+        body['message'] as String? ?? 'Request was rejected.',
+      );
     }
-    if(body['data'] is! Map){
-      throw const RegistrationApiException('Backend response does not contain data.');
+    if (body['data'] is! Map) {
+      throw const RegistrationApiException(
+        'Backend response does not contain data.',
+      );
     }
-    return Map<String,dynamic>.from (body['data'] as Map);
-  }
-  RegistrationApiException _dioError(DioException error){
-    final body = error.response?.data;
-    if(body is Map && body['message'] is String){
-      return RegistrationApiException(body['message'] as String);
-    }
-    return RegistrationApiException('Could not reach backend: ${error.message}');
+    return Map<String, dynamic>.from(body['data'] as Map);
   }
 
+  RegistrationApiException _dioError(DioException error) {
+    final body = error.response?.data;
+    if (body is Map && body['message'] is String) {
+      return RegistrationApiException(body['message'] as String);
+    }
+    return RegistrationApiException(
+      'Could not reach backend: ${error.message}',
+    );
+  }
 }
