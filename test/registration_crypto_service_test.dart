@@ -44,10 +44,7 @@ void main() {
       );
 
       try {
-        expect(
-          recovered.publicKey,
-          orderedEquals(prepared.identity.publicKey),
-        );
+        expect(recovered.publicKey, orderedEquals(prepared.identity.publicKey));
         expect(
           recovered.privateKey,
           orderedEquals(prepared.identity.privateKey),
@@ -58,7 +55,8 @@ void main() {
     } finally {
       prepared.destroy();
     }
-  },timeout: const Timeout(Duration(minutes: 2)));;
+  }, timeout: const Timeout(Duration(minutes: 2)));
+  ;
   test('creates the complete registration payload', () async {
     final service = RegistrationCryptoService();
 
@@ -91,5 +89,5 @@ void main() {
 
     // Check that our test password was not placed in the JSON payload.
     expect(jsonEncode(payload), isNot(contains(password)));
-  },timeout: const Timeout(Duration(minutes: 2)));
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }

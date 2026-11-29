@@ -10,13 +10,9 @@ void main() {
     final generator = SrpVerifierGenerator();
 
     // Fixed values are appropriate here because this is a test.
-    final salt = Uint8List.fromList(
-      List<int>.generate(16, (index) => index),
-    );
+    final salt = Uint8List.fromList(List<int>.generate(16, (index) => index));
 
-    final srpInput = SecretKey(
-      List<int>.generate(32, (index) => index + 1),
-    );
+    final srpInput = SecretKey(List<int>.generate(32, (index) => index + 1));
 
     final first = await generator.generate(
       email: 'test@example.com',
