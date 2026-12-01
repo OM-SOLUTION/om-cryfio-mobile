@@ -4,8 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:om_cryfio/ui/file_activity.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/activity_chips.dart';
-import 'package:om_cryfio/ui/widgets/file_grid_tile.dart';
-import 'package:om_cryfio/ui/widgets/file_list_tile.dart';
 
 void main() {
   final activity = FileActivity(
@@ -35,7 +33,7 @@ void main() {
     await pump(tester, chips());
 
     expect(find.text('Shared'), findsOneWidget);
-    expect(find.text('Yesterday, 18:19'), findsOneWidget);
+    expect(find.text('Yesterday'), findsOneWidget);
   });
 
   testWidgets('each chip is a full pill', (tester) async {
@@ -68,31 +66,5 @@ void main() {
       expect(icon.color, Colors.white);
     }
     expect(tester.widget<Text>(find.text('Shared')).style?.color, Colors.white);
-  });
-
-  testWidgets('a file picture and a folder use the very same chips', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      FileGridTile(name: 'Photos', kind: FileKind.folder, activity: activity),
-    );
-    final onFolder = tester.widget<ActivityChips>(find.byType(ActivityChips));
-    final folderSize = tester.getSize(find.text('Shared'));
-    final folderStyle = tester.widget<Text>(find.text('Shared')).style;
-
-    await pump(
-      tester,
-      FileGridTile(name: 'a.pdf', kind: FileKind.pdf, activity: activity),
-    );
-    final onFile = tester.widget<ActivityChips>(find.byType(ActivityChips));
-    final fileStyle = tester.widget<Text>(find.text('Shared')).style;
-
-    // One widget, with nothing to set a different look.
-    expect(onFile.runtimeType, onFolder.runtimeType);
-    expect(fileStyle?.color, folderStyle?.color);
-    expect(fileStyle?.fontWeight, folderStyle?.fontWeight);
-    expect(fileStyle?.fontSize, folderStyle?.fontSize);
-    expect(tester.getSize(find.text('Shared')).height, folderSize.height);
   });
 }

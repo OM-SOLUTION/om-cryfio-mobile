@@ -141,6 +141,7 @@ class Invitation {
     required this.itemKind,
     required this.role,
     required this.sentAt,
+    this.message,
   });
 
   final Collaborator from;
@@ -149,10 +150,23 @@ class Invitation {
   final ShareRole role;
   final DateTime sentAt;
 
+  /// Free text for the card's paragraph. An invitation has none (its sentence,
+  /// "Shared [file] as [role]", is always the same); the slot is there so the
+  /// card can be reused for other kinds of message that carry a text.
+  final String? message;
+
   DateTime get expiresAt => sentAt.add(PendingInvite.lifetime);
 
   bool isExpired(DateTime now) => !now.isBefore(expiresAt);
 
   String expiryText(DateTime now) =>
       PendingInvite(from, role, sentAt).expiryText(now);
+
+  /// The time left in few words, for a tight line: "6 days left", "Ends today"
+  /// or "Expired".
+  String timeLeftText(DateTime now) {
+    if (isExpired(now)) return 'Expired';
+    final days = PendingInvite(from, role, sentAt).daysLeft(now);
+    return days <= 1 ? 'Ends today' : '$days days left';
+  }
 }

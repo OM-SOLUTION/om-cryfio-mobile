@@ -13,14 +13,11 @@ void main() {
   final now = DateTime(2026, 11, 25, 15, 30);
 
   group('formatActivityTime', () {
-    test('today and yesterday say so, with the time', () {
-      expect(
-        formatActivityTime(DateTime(2026, 11, 25, 9, 5), now),
-        'Today, 09:05',
-      );
+    test('today and yesterday say so, without the time', () {
+      expect(formatActivityTime(DateTime(2026, 11, 25, 9, 5), now), 'Today');
       expect(
         formatActivityTime(DateTime(2026, 11, 24, 23, 59), now),
-        'Yesterday, 23:59',
+        'Yesterday',
       );
     });
 
@@ -28,27 +25,78 @@ void main() {
       final justAfterMidnight = DateTime(2026, 11, 25, 0, 10);
       expect(
         formatActivityTime(DateTime(2026, 11, 24, 23, 50), justAfterMidnight),
-        'Yesterday, 23:50',
+        'Yesterday',
+      );
+    });
+
+    test('the last week counts the days', () {
+      expect(
+        formatActivityTime(DateTime(2026, 11, 22, 18, 5), now),
+        '3 days ago',
+      );
+      expect(
+        formatActivityTime(DateTime(2026, 11, 23, 8, 0), now),
+        '2 days ago',
+      );
+      expect(
+        formatActivityTime(DateTime(2026, 11, 19, 8, 0), now),
+        '6 days ago',
+      );
+    });
+
+    test('a week or more ago is the date', () {
+      expect(formatActivityTime(DateTime(2026, 11, 18, 8, 0), now), 'Nov 18');
+      expect(formatActivityTime(DateTime(2026, 3, 3, 14, 30), now), 'Mar 3');
+    });
+
+    test('another year is a date with the year', () {
+      expect(
+        formatActivityTime(DateTime(2025, 12, 31, 8, 0), now),
+        'Dec 31, 2025',
+      );
+    });
+
+    test('never shows a clock time', () {
+      for (var days = 0; days < 400; days += 3) {
+        final at = now.subtract(Duration(days: days, hours: 2));
+        expect(
+          formatActivityTime(at, now),
+          isNot(matches(RegExp(r'\d\d:\d\d'))),
+          reason: '$days days ago',
+        );
+      }
+    });
+  });
+
+  group('formatActivityDateTime', () {
+    test('today and yesterday say so, with the time', () {
+      expect(
+        formatActivityDateTime(DateTime(2026, 11, 25, 9, 5), now),
+        'Today, 09:05',
+      );
+      expect(
+        formatActivityDateTime(DateTime(2026, 11, 24, 23, 59), now),
+        'Yesterday, 23:59',
       );
     });
 
     test('the last week is a weekday and a time', () {
       expect(
-        formatActivityTime(DateTime(2026, 11, 22, 18, 5), now),
+        formatActivityDateTime(DateTime(2026, 11, 22, 18, 5), now),
         'Sun, 18:05',
       );
     });
 
     test('older this year is a date and a time', () {
       expect(
-        formatActivityTime(DateTime(2026, 3, 3, 14, 30), now),
+        formatActivityDateTime(DateTime(2026, 3, 3, 14, 30), now),
         'Mar 3, 14:30',
       );
     });
 
     test('another year is a date with the year', () {
       expect(
-        formatActivityTime(DateTime(2025, 12, 31, 8, 0), now),
+        formatActivityDateTime(DateTime(2025, 12, 31, 8, 0), now),
         'Dec 31, 2025',
       );
     });

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:om_cryfio/app/app.dart';
+import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/features/files/application/file_actions.dart';
 import 'package:om_cryfio/features/files/domain/file_item.dart';
 import 'package:om_cryfio/ui/widgets/anchored_menu.dart';
@@ -63,7 +64,10 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [fileActionsProvider.overrideWithValue(spy)],
+        overrides: [
+          fileActionsProvider.overrideWithValue(spy),
+          authGateProvider.overrideWithValue(AuthGate.signedIn),
+        ],
         child: const OmCryfioApp(),
       ),
     );
@@ -212,9 +216,10 @@ void main() {
     final button = tester.getRect(find.byTooltip('More options for Documents'));
     final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
 
-    // The button ends 8 from the edge and is 40 wide, so its 24 icon sits 16
-    // from the edge, level with the 16 on the left.
-    expect(screen.width - button.right, 8);
+    // The row is a card with a 16 margin. The button is 40 wide with 8 round
+    // its 24 icon, and ends 6 inside the card, so the icon sits 14 from the
+    // card's edge, level with the 14 of padding on the left.
+    expect(screen.width - button.right, 16 + 6);
     expect(button.width, 40);
   });
 
@@ -346,11 +351,11 @@ void main() {
       expect(spy.calls, ['download:Contract.pdf']);
     });
 
-    testWidgets('a folder has no ⋮ button, only the hold', (tester) async {
+    testWidgets('a folder has a ⋮ button like a file', (tester) async {
       await openFiles(tester);
       await switchToGrid(tester);
 
-      expect(find.byTooltip('More options for Documents'), findsNothing);
+      expect(find.byTooltip('More options for Documents'), findsOneWidget);
     });
 
     testWidgets('a plain tap does not open the menu', (tester) async {

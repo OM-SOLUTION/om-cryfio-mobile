@@ -3,14 +3,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:om_cryfio/app/app.dart';
+import 'package:om_cryfio/features/auth/application/auth_gate.dart';
+import 'package:om_cryfio/features/auth/application/logout_flow_providers.dart';
+import 'package:om_cryfio/features/auth/application/session_service.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
 
 void main() {
   // The scrolling text never stops, which would keep the screen from settling.
   setUpAll(() => MarqueeText.enabled = false);
 
+  var logoutCalls = 0;
+
+  setUp(() => logoutCalls = 0);
+
   Future<void> pumpApp(WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: OmCryfioApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authGateProvider.overrideWithValue(AuthGate.signedIn),
+          logoutFlowProvider.overrideWithValue(() async {
+            logoutCalls++;
+            return const LogoutResult(
+              remoteAttempted: true,
+              remoteRevoked: true,
+              localTokenDeleted: true,
+              markerRecorded: true,
+              markerCleared: true,
+            );
+          }),
+        ],
+        child: const OmCryfioApp(),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -40,7 +64,7 @@ void main() {
     expect(find.text('With me'), findsOneWidget);
 
     await openTab(tester, Icons.notifications_outlined);
-    expect(find.text('No notifications'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Notifications'), findsOneWidget);
 
     await openTab(tester, Icons.settings_outlined);
     expect(find.widgetWithText(AppBar, 'Settings'), findsOneWidget);
@@ -49,15 +73,39 @@ void main() {
     expect(find.widgetWithText(AppBar, 'My files'), findsOneWidget);
   });
 
-  testWidgets('log out is a placeholder for now', (tester) async {
-    await pumpApp(tester);
+  Future<void> tapLogOut(WidgetTester tester) async {
     await openTab(tester, Icons.settings_outlined);
-
     await tester.scrollUntilVisible(find.text('Log out'), 200);
     await tester.tap(find.text('Log out'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+  }
 
-    expect(find.text('Coming soon'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsOneWidget);
+  testWidgets('log out asks first and does nothing on cancel', (tester) async {
+    await pumpApp(tester);
+    await tapLogOut(tester);
+
+    expect(find.text('Log out?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(logoutCalls, 0);
+    expect(find.text('Log out?'), findsNothing);
+  });
+
+  testWidgets('log out runs the logout flow once when confirmed', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tapLogOut(tester);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Log out'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(logoutCalls, 1);
   });
 }

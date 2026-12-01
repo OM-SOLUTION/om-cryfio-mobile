@@ -30,7 +30,7 @@ class FileActivityText extends StatelessWidget {
   ) => [
     if (details != null && details.isNotEmpty) details,
     if (activity != null) activity.kind.label,
-    if (activity != null) activity.time(now),
+    if (activity != null) activity.detailedTime(now),
   ];
 
   @override

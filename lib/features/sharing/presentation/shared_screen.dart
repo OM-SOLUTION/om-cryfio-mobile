@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:om_cryfio/features/files/presentation/file_action_menu.dart';
 import 'package:om_cryfio/features/sharing/domain/sharing.dart';
-import 'package:om_cryfio/features/sharing/presentation/invitation_card.dart';
 import 'package:om_cryfio/features/sharing/presentation/manage_access_sheet.dart';
 import 'package:om_cryfio/features/sharing/presentation/role_chip.dart';
 import 'package:om_cryfio/features/sharing/presentation/shared_sample_data.dart';
@@ -12,38 +11,30 @@ import 'package:om_cryfio/ui/widgets/empty_state.dart';
 import 'package:om_cryfio/ui/widgets/file_list_tile.dart';
 import 'package:om_cryfio/ui/widgets/search_field.dart';
 
-/// What the user shares and what is shared with them, in three tabs: items
-/// others shared with the user, items the user owns that others can reach, and
-/// invitations waiting for an answer.
+/// What the user shares and what is shared with them, in two tabs: items
+/// others shared with the user, and items the user owns that others can reach.
+/// Invitations are answered in Notifications.
 class SharedScreen extends StatefulWidget {
   /// Left out, each list is the normal samples followed by the smallest and
   /// largest cases (see `edgeCase...` in `shared_sample_data.dart`).
-  const SharedScreen({super.key, this.withMe, this.byMe, this.invitations});
+  const SharedScreen({super.key, this.withMe, this.byMe});
 
   final List<SharedWithMe>? withMe;
   final List<SharedByMe>? byMe;
-  final List<Invitation>? invitations;
 
   @override
   State<SharedScreen> createState() => _SharedScreenState();
 }
 
 class _SharedScreenState extends State<SharedScreen> {
-  // Sample data, kept here so accepting or declining an invitation shows its
-  // effect. Nothing is sent anywhere.
+  // Sample data, kept here so a change in the access sheet shows its effect.
+  // Nothing is sent anywhere.
   late final List<SharedWithMe> _withMe = [
     ...(widget.withMe ?? [...sampleSharedWithMe(), ...edgeCaseSharedWithMe()]),
   ];
   late final List<SharedByMe> _byMe = [
     ...(widget.byMe ?? [...sampleSharedByMe(), ...edgeCaseSharedByMe()]),
   ];
-  late final List<Invitation> _invitations = [
-    ...(widget.invitations ??
-        [...sampleInvitations(), ...edgeCaseInvitations()]),
-  ];
-  final _accepted = <Invitation>{};
-  final DateTime _now = DateTime.now();
-
   // Called with an item's updated sharing after a change in the access sheet.
   // An item nobody can reach any more drops out of "By me".
   void _byMeChanged(SharedByMe next) {
@@ -58,39 +49,21 @@ class _SharedScreenState extends State<SharedScreen> {
     });
   }
 
-  int get _waiting => [
-    for (final invitation in _invitations)
-      if (!invitation.isExpired(_now) && !_accepted.contains(invitation))
-        invitation,
-  ].length;
-
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Shared'),
-          bottom: TabBar(
+          bottom: const TabBar(
             // Each tab is as wide as its text, so large text scrolls the tabs
             // instead of squeezing a label.
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             tabs: [
-              const Tab(text: 'With me'),
-              const Tab(text: 'By me'),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('Invitations'),
-                    if (_waiting > 0) ...[
-                      const SizedBox(width: AppSpacing.sm),
-                      Badge(label: Text('$_waiting')),
-                    ],
-                  ],
-                ),
-              ),
+              Tab(text: 'With me'),
+              Tab(text: 'By me'),
             ],
           ),
         ),
@@ -98,17 +71,6 @@ class _SharedScreenState extends State<SharedScreen> {
           children: [
             _SharedWithMeTab(items: _withMe),
             _SharedByMeTab(items: _byMe, onChanged: _byMeChanged),
-            _InvitationsTab(
-              invitations: _invitations,
-              accepted: _accepted,
-              now: _now,
-              onAccept: (invitation) =>
-                  setState(() => _accepted.add(invitation)),
-              onDecline: (invitation) => setState(() {
-                _invitations.remove(invitation);
-                _accepted.remove(invitation);
-              }),
-            ),
           ],
         ),
       ),
@@ -225,6 +187,7 @@ class _SharedByMeTab extends StatelessWidget {
                   activity: entry.item.activity,
                   collaborators: [for (final p in entry.people) p.person],
                   below: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.manage_accounts_outlined,
@@ -251,51 +214,6 @@ class _SharedByMeTab extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _InvitationsTab extends StatelessWidget {
-  const _InvitationsTab({
-    required this.invitations,
-    required this.accepted,
-    required this.now,
-    required this.onAccept,
-    required this.onDecline,
-  });
-
-  final List<Invitation> invitations;
-  final Set<Invitation> accepted;
-  final DateTime now;
-  final ValueChanged<Invitation> onAccept;
-  final ValueChanged<Invitation> onDecline;
-
-  @override
-  Widget build(BuildContext context) {
-    if (invitations.isEmpty) {
-      return const EmptyState(
-        icon: Icons.mail_outline,
-        title: 'No invitations',
-        message: 'When someone shares with you, the invitation shows up here.',
-      );
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      itemCount: invitations.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-      itemBuilder: (context, index) {
-        final invitation = invitations[index];
-        return InvitationCard(
-          invitation: invitation,
-          now: now,
-          state: accepted.contains(invitation)
-              ? InvitationState.preparing
-              : InvitationState.pending,
-          onAccept: () => onAccept(invitation),
-          onDecline: () => onDecline(invitation),
-        );
-      },
     );
   }
 }

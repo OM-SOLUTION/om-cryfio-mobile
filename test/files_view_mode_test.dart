@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:om_cryfio/app/app.dart';
+import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/ui/widgets/file_grid_tile.dart';
 import 'package:om_cryfio/ui/widgets/file_list_tile.dart';
+import 'package:om_cryfio/ui/widgets/pill_surface.dart';
 import 'package:om_cryfio/ui/widgets/search_field.dart';
 import 'package:om_cryfio/ui/widgets/view_mode_toggle.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
@@ -14,7 +16,12 @@ void main() {
   setUpAll(() => MarqueeText.enabled = false);
 
   Future<void> openFiles(WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: OmCryfioApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authGateProvider.overrideWithValue(AuthGate.signedIn)],
+        child: const OmCryfioApp(),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -151,5 +158,48 @@ void main() {
     // A layout overflow would have thrown while pumping.
     expect(tester.takeException(), isNull);
     expect(find.byType(FileGridTile), findsWidgets);
+  });
+
+  group('grid columns', () {
+    Future<List<Rect>> folderTiles(WidgetTester tester, double width) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 1600);
+      addTearDown(tester.view.reset);
+
+      await openFiles(tester);
+      await chooseView(tester, 'Grid view');
+      return [
+        for (final tile in tester.widgetList<FileGridTile>(
+          find.byType(FileGridTile),
+        ))
+          if (tile.kind == FileKind.folder) tester.getRect(find.byWidget(tile)),
+      ];
+    }
+
+    // How many tiles share the first row's top edge.
+    int perLine(List<Rect> tiles) =>
+        tiles.where((r) => (r.top - tiles.first.top).abs() < 1).length;
+
+    for (final width in [320.0, 360.0, 412.0]) {
+      testWidgets('a ${width.toInt()} wide phone gets one tile per line', (
+        tester,
+      ) async {
+        expect(perLine(await folderTiles(tester, width)), 1);
+      });
+    }
+
+    testWidgets('a tablet fits more than one per line', (tester) async {
+      expect(perLine(await folderTiles(tester, 800)), greaterThan(1));
+    });
+  });
+
+  testWidgets('the search bar and switch are the slimmer height', (
+    tester,
+  ) async {
+    await openFiles(tester);
+
+    expect(PillSurface.height, 44);
+    expect(tester.getSize(find.byType(SearchField)).height, 44);
+    expect(tester.getSize(find.byType(ViewModeToggle)).height, 44);
   });
 }

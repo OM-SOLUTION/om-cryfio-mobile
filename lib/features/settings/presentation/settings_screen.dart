@@ -1,24 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:om_cryfio/app/dev_tools.dart';
+import 'package:om_cryfio/app/router.dart';
+import 'package:om_cryfio/features/auth/application/logout_flow_providers.dart';
+import 'package:om_cryfio/features/settings/application/account_profile_providers.dart';
+import 'package:om_cryfio/features/settings/presentation/profile_screen.dart';
+import 'package:om_cryfio/ui/file_activity.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/coming_soon.dart';
+import 'package:om_cryfio/ui/widgets/collaborator_avatars.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
+  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text(
+          'You will need your password to open your files again.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    // The router moves to the login screen once the session is signed out.
+    await ref.read(logoutFlowProvider)();
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     void soon() => showComingSoon(context);
+    final profile = ref.watch(accountProfileProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
-          const ListTile(
-            leading: CircleAvatar(child: Icon(Icons.person_outline)),
-            title: Text('Your name'),
-            subtitle: Text('name@example.com'),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            leading: CollaboratorAvatars(
+              collaborators: [Collaborator(profile.fullName)],
+              size: 48,
+              semanticLabel: profile.fullName,
+            ),
+            title: Text(profile.fullName),
+            subtitle: Text(profile.email),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoutes.profile),
           ),
           const _SectionHeader('Security'),
           _NavTile(
@@ -38,22 +82,12 @@ class SettingsScreen extends StatelessWidget {
             onTap: soon,
           ),
           const _SectionHeader('Storage'),
-          // Sample usage for layout work.
-          const ListTile(
-            title: Text('2.4 GB of 5 GB used'),
-            subtitle: Padding(
-              padding: EdgeInsets.only(top: AppSpacing.sm),
-              child: LinearProgressIndicator(
-                value: 0.48,
-                semanticsLabel: 'Storage used',
-              ),
-            ),
-          ),
+          StorageUsage(profile: profile),
           const _SectionHeader('Account'),
           ListTile(
             leading: const Icon(Icons.logout),
             title: const Text('Log out'),
-            onTap: soon,
+            onTap: () => _confirmLogout(context, ref),
           ),
           ...devSettingsTiles(context),
         ],

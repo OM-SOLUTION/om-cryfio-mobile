@@ -7,13 +7,23 @@ import 'package:om_cryfio/ui/theme/file_type_colors.dart';
 /// its color, or for a type we have no picture for the plain file icon in the
 /// color of its extension. It has no box around it.
 class FileTypeIcon extends StatelessWidget {
-  const FileTypeIcon({super.key, required this.name, required this.kind});
+  const FileTypeIcon({
+    super.key,
+    required this.name,
+    required this.kind,
+    this.boxSize = size,
+    this.iconSize = 32,
+  });
 
   final String name;
   final FileKind kind;
 
   /// Width and height of the space the icon sits in.
   static const size = 40.0;
+
+  /// A smaller box and icon, for a tighter place such as inside a card.
+  final double boxSize;
+  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -23,13 +33,13 @@ class FileTypeIcon extends StatelessWidget {
     final accent = FileTypeColors.forFile(kind, name) ?? scheme.primary;
 
     return SizedBox(
-      width: size,
-      height: size,
+      width: boxSize,
+      height: boxSize,
       child: Center(
         child: ExcludeSemantics(
           child: Icon(
             kind.icon,
-            size: 32,
+            size: iconSize,
             color: FileTypeColors.iconFor(accent, brightness),
           ),
         ),

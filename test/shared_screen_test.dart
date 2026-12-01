@@ -14,6 +14,7 @@ import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/collaborator_avatars.dart';
 import 'package:om_cryfio/ui/widgets/file_type_icon.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
+import 'package:om_cryfio/ui/widgets/middle_ellipsis_text.dart';
 
 void main() {
   // The scrolling text never stops, which would keep the screen from settling.
@@ -27,7 +28,6 @@ void main() {
           home: SharedScreen(
             withMe: sampleSharedWithMe(),
             byMe: sampleSharedByMe(),
-            invitations: sampleInvitations(),
           ),
         ),
       ),
@@ -132,14 +132,15 @@ void main() {
   });
 
   group('the Shared screen', () {
-    testWidgets('has three tabs, starting with what is shared with me', (
+    testWidgets('has two tabs, starting with what is shared with me', (
       tester,
     ) async {
       await openShared(tester);
 
       expect(find.widgetWithText(Tab, 'With me'), findsOneWidget);
       expect(find.widgetWithText(Tab, 'By me'), findsOneWidget);
-      expect(find.widgetWithText(Tab, 'Invitations'), findsOneWidget);
+      // Invitations are answered in Notifications now.
+      expect(find.widgetWithText(Tab, 'Invitations'), findsNothing);
       expect(find.text('Contract.pdf'), findsOneWidget);
     });
 
@@ -164,7 +165,7 @@ void main() {
 
       final row = find.ancestor(
         of: find.text('Contract.pdf'),
-        matching: find.byType(ListTile),
+        matching: find.byType(Card),
       );
       final picture = tester.getRect(
         find.descendant(of: row, matching: find.byType(CollaboratorAvatars)),
@@ -416,104 +417,16 @@ void main() {
 
     await openShared(tester);
     await openTab(tester, 'By me');
-    await openTab(tester, 'Invitations');
-    await openTab(tester, 'By me');
-    await tester.tap(find.text('Documents'));
+    // At this size the name is shortened in the middle, so find it by the full
+    // name the widget was given.
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is MiddleEllipsisText && w.text == 'Documents',
+      ),
+    );
     await tester.pumpAndSettle();
 
     // A layout overflow would have thrown while pumping.
     expect(tester.takeException(), isNull);
-  });
-
-  group('the Invitations tab', () {
-    testWidgets('shows a badge with the invitations still open', (
-      tester,
-    ) async {
-      await openShared(tester);
-
-      // Two can be answered, the third has expired.
-      expect(find.byType(Badge), findsOneWidget);
-      expect(
-        tester.widget<Badge>(find.byType(Badge)).label.toString(),
-        contains('2'),
-      );
-    });
-
-    testWidgets('lists each invitation with its role and expiry', (
-      tester,
-    ) async {
-      await openShared(tester);
-      await openTab(tester, 'Invitations');
-
-      expect(find.text('Q4 report.pdf'), findsOneWidget);
-      expect(find.text('Design files'), findsOneWidget);
-      expect(find.text('Expires in 6 days'), findsOneWidget);
-      expect(find.text('Expires in 2 days'), findsOneWidget);
-      expect(find.text('Accept'), findsNWidgets(2));
-      expect(find.text('Decline'), findsNWidgets(2));
-    });
-
-    testWidgets('an expired invitation cannot be answered', (tester) async {
-      await openShared(tester);
-      await openTab(tester, 'Invitations');
-      await tester.scrollUntilVisible(
-        find.text('Old notes.txt'),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-
-      expect(find.text('Expired'), findsOneWidget);
-      expect(find.textContaining('has expired'), findsOneWidget);
-      // Only the two open invitations have buttons.
-      expect(find.text('Accept'), findsNWidgets(2));
-    });
-
-    testWidgets('accepting shows that access is being prepared', (
-      tester,
-    ) async {
-      await openShared(tester);
-      await openTab(tester, 'Invitations');
-
-      await tester.tap(find.text('Accept').first);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Preparing access…'), findsOneWidget);
-      expect(find.text('Accept'), findsOneWidget);
-      // One fewer is waiting for an answer.
-      expect(
-        tester.widget<Badge>(find.byType(Badge)).label.toString(),
-        contains('1'),
-      );
-    });
-
-    testWidgets('declining removes the invitation', (tester) async {
-      await openShared(tester);
-      await openTab(tester, 'Invitations');
-
-      await tester.tap(find.text('Decline').first);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Q4 report.pdf'), findsNothing);
-      expect(find.text('Design files'), findsOneWidget);
-    });
-
-    testWidgets('with none left it says so', (tester) async {
-      await openShared(tester);
-      await openTab(tester, 'Invitations');
-
-      await tester.tap(find.text('Decline').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Decline').first);
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Old notes.txt'),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-
-      // The expired one is still there, since it cannot be declined either.
-      expect(find.text('Old notes.txt'), findsOneWidget);
-      expect(find.byType(Badge), findsNothing);
-    });
   });
 }

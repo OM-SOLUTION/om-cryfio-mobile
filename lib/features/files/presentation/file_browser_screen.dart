@@ -13,7 +13,6 @@ import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/coming_soon.dart';
 import 'package:om_cryfio/ui/widgets/file_grid_tile.dart';
 import 'package:om_cryfio/ui/widgets/file_list_tile.dart';
-import 'package:om_cryfio/ui/widgets/folder.dart';
 import 'package:om_cryfio/ui/widgets/pill_surface.dart';
 import 'package:om_cryfio/ui/widgets/search_field.dart';
 import 'package:om_cryfio/ui/widgets/view_mode_toggle.dart';
@@ -136,7 +135,8 @@ final _items = [
 ];
 
 // The grid's narrowest tile. Phones get one tile per line, which makes a tile
-// close to square; wider screens fit more. Lower it for more columns.
+// close to square and its text readable; wider screens fit more. Lower it for
+// more columns.
 const _gridMinTileWidth = 340.0;
 
 // Keeps the last row clear of the floating action button.
@@ -295,20 +295,15 @@ class _GridBody extends ConsumerWidget {
         final tileWidth =
             (constraints.maxWidth - 2 * gap - (columns - 1) * gap) / columns;
 
-        // Every tile is a padded card: a folder holds just the folder picture,
-        // a file a picture over a row with its name. The name grows with the
-        // user's text size, so the file height has to as well.
+        // Every tile, folder or file, is a padded card: a picture, then the
+        // bottom line (people and date). That line grows with the user's text
+        // size, so the height has to as well.
         const inset = FileGridTile.inset;
         final scaler = MediaQuery.textScalerOf(context);
-        final picture = (tileWidth - 2 * inset) / Folder.aspectRatio;
-        final folderHeight = 2 * inset + picture;
-        final filePicture =
+        final picture =
             (tileWidth - 2 * inset) / FileGridTile.filePictureAspect;
-        final fileHeight =
-            2 * inset +
-            filePicture +
-            FileGridTile.gap +
-            FileGridTile.nameRowHeight(scaler);
+        final tileHeight =
+            2 * inset + picture + FileGridTile.bottomBarHeight(scaler);
 
         final folders = [
           for (final item in _items)
@@ -343,9 +338,9 @@ class _GridBody extends ConsumerWidget {
                   HapticFeedback.mediumImpact();
                   showFileActionMenu(context, ref, item, position & Size.zero);
                 },
-                // Files have a ⋮ button next to the name; folders open the
-                // menu when held.
-                menu: item.isFolder ? null : FileActionMenuButton(item: item),
+                // The ⋮ button at the end of the name; holding a card opens the
+                // same menu.
+                menu: FileActionMenuButton(item: item),
               );
             }),
           );
@@ -356,7 +351,7 @@ class _GridBody extends ConsumerWidget {
             if (folders.isNotEmpty)
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(gap, _stripHeight, gap, 0),
-                sliver: grid(folders, folderHeight),
+                sliver: grid(folders, tileHeight),
               ),
             if (files.isNotEmpty)
               SliverPadding(
@@ -366,7 +361,7 @@ class _GridBody extends ConsumerWidget {
                   gap,
                   _bottomClearance,
                 ),
-                sliver: grid(files, fileHeight),
+                sliver: grid(files, tileHeight),
               ),
           ],
         );

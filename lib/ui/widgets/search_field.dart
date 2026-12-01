@@ -21,10 +21,14 @@ class SearchField extends StatelessWidget {
   /// Shown as a filter button when given.
   final VoidCallback? onFilter;
 
+  /// Marks the line before the filter button, for tests.
+  @visibleForTesting
+  static const dividerKey = Key('searchFilterDivider');
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final textStyle = Theme.of(context).textTheme.bodyLarge;
+    final textStyle = Theme.of(context).textTheme.bodyMedium;
 
     // The bar has a fixed height, so its text stops growing at 1.3x.
     return MediaQuery.withClampedTextScaling(
@@ -32,9 +36,9 @@ class SearchField extends StatelessWidget {
       child: PillSurface(
         child: Row(
           children: [
-            const SizedBox(width: AppSpacing.md),
-            Icon(Icons.search, size: 28, color: scheme.onSurfaceVariant),
-            const SizedBox(width: AppSpacing.sm + AppSpacing.xs),
+            const SizedBox(width: AppSpacing.md - 2),
+            Icon(Icons.search, size: 22, color: scheme.onSurfaceVariant),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: TextField(
                 controller: controller,
@@ -56,14 +60,24 @@ class SearchField extends StatelessWidget {
             ),
             if (onFilter != null) ...[
               const SizedBox(width: AppSpacing.sm),
-              Container(width: 2, height: 24, color: scheme.primary),
+              Container(
+                key: dividerKey,
+                width: 2,
+                height: 18,
+                color: scheme.primary,
+              ),
+              // Room between the line and the button's background.
+              const SizedBox(width: PillSurface.innerSpacing),
               IconButton(
                 tooltip: 'Filter',
                 onPressed: onFilter,
                 color: scheme.primary,
+                iconSize: 20,
+                style: PillSurface.innerButtonStyle(),
                 icon: const Icon(Icons.tune),
               ),
-              const SizedBox(width: AppSpacing.xs),
+              // The same gap to the bar's end as above and below the button.
+              const SizedBox(width: PillSurface.innerGap),
             ] else
               const SizedBox(width: AppSpacing.md),
           ],
