@@ -4,6 +4,7 @@ import 'package:om_cryfio/ui/file_kind.dart';
 /// A file or folder as the Files screens show it.
 class FileItem {
   const FileItem({
+    this.id,
     required this.name,
     required this.kind,
     required this.details,
@@ -14,6 +15,7 @@ class FileItem {
 
   /// A file (not a folder), whose kind is worked out from its name.
   factory FileItem.file({
+    String? id,
     required String name,
     required String details,
     FileActivity? activity,
@@ -21,6 +23,7 @@ class FileItem {
     bool favorite = false,
   }) {
     return FileItem(
+      id: id,
       name: name,
       kind: fileKindForName(name),
       details: details,
@@ -29,6 +32,9 @@ class FileItem {
       favorite: favorite,
     );
   }
+
+  /// The backend's id. Sample items have none.
+  final String? id;
 
   final String name;
   final FileKind kind;
@@ -45,6 +51,7 @@ class FileItem {
 
   /// The same item with other people having access.
   FileItem copyWith({List<Collaborator>? collaborators}) => FileItem(
+    id: id,
     name: name,
     kind: kind,
     details: details,

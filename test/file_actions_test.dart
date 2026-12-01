@@ -3,6 +3,8 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/features/files/application/files_providers.dart';
+import 'package:om_cryfio/features/files/presentation/sample_file_items.dart';
 import 'package:om_cryfio/app/app.dart';
 import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/features/files/application/file_actions.dart';
@@ -67,6 +69,7 @@ void main() {
         overrides: [
           fileActionsProvider.overrideWithValue(spy),
           authGateProvider.overrideWithValue(AuthGate.signedIn),
+          filesRepositoryProvider.overrideWithValue(SampleFilesRepository()),
         ],
         child: const OmCryfioApp(),
       ),

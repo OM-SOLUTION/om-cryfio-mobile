@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/features/files/application/files_providers.dart';
+import 'package:om_cryfio/features/files/presentation/sample_file_items.dart';
 import 'package:om_cryfio/app/app.dart';
 import 'package:om_cryfio/app/router.dart';
 import 'package:om_cryfio/features/auth/application/auth_gate.dart';
@@ -143,6 +145,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            filesRepositoryProvider.overrideWithValue(SampleFilesRepository()),
             sessionStateProvider.overrideWith((ref) async* {
               yield const SessionState(phase: SessionPhase.restoring);
               yield* states.stream;

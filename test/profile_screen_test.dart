@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/features/files/application/files_providers.dart';
+import 'package:om_cryfio/features/files/presentation/sample_file_items.dart';
 import 'package:om_cryfio/app/app.dart';
 import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/features/settings/application/account_profile_providers.dart';
@@ -156,6 +158,7 @@ void main() {
       ProviderScope(
         overrides: [
           authGateProvider.overrideWithValue(AuthGate.signedIn),
+          filesRepositoryProvider.overrideWithValue(SampleFilesRepository()),
           accountProfileProvider.overrideWithValue(withUsername),
         ],
         child: const OmCryfioApp(),

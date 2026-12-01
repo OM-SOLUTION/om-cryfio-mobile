@@ -61,8 +61,13 @@ Future<void> expectError(
 /// A store that flips one byte of everything it reads.
 final class TamperingStore extends ObjectStoreClient {
   @override
-  Future<Uint8List> get(String url) async {
-    final bytes = Uint8List.fromList(await super.get(url));
+  Future<Uint8List> get(
+    String url, {
+    void Function(int receivedBytes, int totalBytes)? onProgress,
+  }) async {
+    final bytes = Uint8List.fromList(
+      await super.get(url, onProgress: onProgress),
+    );
     bytes[bytes.length - 20] ^= 0x01;
     return bytes;
   }
@@ -258,7 +263,7 @@ Future<void> main() async {
       identity: stranger,
       accountId: accountId,
     ),
-    (e) => e is DekEnvelopeException,
+    (e) => e is FileTransferException && e.message.contains('key cannot open'),
   );
 
   await expectError(

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/features/files/application/files_providers.dart';
+import 'package:om_cryfio/features/files/presentation/sample_file_items.dart';
 import 'package:om_cryfio/app/app.dart';
 import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/ui/widgets/file_grid_tile.dart';
@@ -18,7 +20,10 @@ void main() {
   Future<void> openFiles(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authGateProvider.overrideWithValue(AuthGate.signedIn)],
+        overrides: [
+          authGateProvider.overrideWithValue(AuthGate.signedIn),
+          filesRepositoryProvider.overrideWithValue(SampleFilesRepository()),
+        ],
         child: const OmCryfioApp(),
       ),
     );

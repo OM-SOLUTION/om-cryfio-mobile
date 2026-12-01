@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/features/files/application/files_providers.dart';
+import 'package:om_cryfio/features/files/presentation/sample_file_items.dart';
 import 'package:om_cryfio/features/files/presentation/edge_case_items.dart';
 import 'package:om_cryfio/features/files/presentation/file_browser_screen.dart';
 import 'package:om_cryfio/features/notifications/presentation/notifications_screen.dart';
@@ -178,15 +180,20 @@ void main() {
       find.byWidgetPredicate((w) => w is MiddleEllipsisText && w.text == name);
 
   group('the Files screen at the limits', () {
-    Future<void> openFiles(WidgetTester tester) {
-      return tester.pumpWidget(
+    Future<void> openFiles(WidgetTester tester) async {
+      await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            filesRepositoryProvider.overrideWithValue(SampleFilesRepository()),
+          ],
           child: MaterialApp(
             theme: AppTheme.light(),
             home: const FileBrowserScreen(),
           ),
         ),
       );
+      // The items load first.
+      await tester.pumpAndSettle();
     }
 
     for (final size in sizes) {

@@ -97,6 +97,18 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.files,
                 builder: (context, state) => const FileBrowserScreen(),
+                routes: [
+                  // A folder, with its name passed along for the app bar.
+                  GoRoute(
+                    path: 'folder/:id',
+                    builder: (context, state) => FileBrowserScreen(
+                      folderId: state.pathParameters['id'],
+                      title: state.extra is String
+                          ? state.extra! as String
+                          : 'Folder',
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
