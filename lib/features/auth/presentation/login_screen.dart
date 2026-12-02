@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:om_cryfio/features/auth/application/login_error_message.dart';
 import 'package:om_cryfio/features/auth/application/session_providers.dart';
 import 'package:om_cryfio/features/auth/application/session_service.dart';
+import 'package:om_cryfio/features/auth/presentation/server_address_hint.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/auth_links_row.dart';
 import 'package:om_cryfio/ui/widgets/auth_scaffold.dart';
@@ -36,6 +37,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _signingIn = false;
   String? _error;
 
+  /// The last attempt got no answer from the server at all.
+  bool _unreachable = false;
+
   @override
   void dispose() {
     _email.dispose();
@@ -49,6 +53,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() {
       _signingIn = true;
       _error = null;
+      _unreachable = false;
     });
     // Let the spinner draw first: the password step is heavy on the CPU.
     await WidgetsBinding.instance.endOfFrame;
@@ -65,6 +70,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       setState(() {
         _signingIn = false;
         _error = loginErrorMessage(error);
+        _unreachable = isServerUnreachable(error);
         _password.clear();
       });
     }
@@ -107,6 +113,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       children: [
         if (_error != null) ...[
           StatusBanner(message: _error!, kind: StatusKind.error),
+          if (_unreachable) ...[
+            const SizedBox(height: AppSpacing.sm),
+            const ServerAddressHint(),
+          ],
           const SizedBox(height: AppSpacing.md),
         ] else if (notice != null) ...[
           StatusBanner(message: notice.$1, kind: notice.$2),
