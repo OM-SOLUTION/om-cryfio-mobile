@@ -36,8 +36,8 @@ class FileGridTile extends StatelessWidget {
   final String name;
   final FileKind kind;
 
-  /// A folder's file count, written on its cover. For a file it is only read
-  /// out to screen readers, not shown.
+  /// A file's size or a folder's file count, written under the name on the
+  /// picture, before the last action.
   final String? details;
   final FileActivity? activity;
   final List<Collaborator> collaborators;
@@ -47,8 +47,8 @@ class FileGridTile extends StatelessWidget {
   /// open there. Screen readers get the same thing as a "Show actions" action.
   final ValueChanged<Offset>? onLongPress;
 
-  /// The ⋮ button at the end of a file's name, which opens its actions. A folder
-  /// has none: it has no room under its cover, and it opens its menu when held.
+  /// The ⋮ button at the end of the name, drawn white on the picture, which
+  /// opens the item's actions. Folders and files both have it.
   final Widget? menu;
 
   /// Space between a card's edge and its content. A grid needs it to work out
