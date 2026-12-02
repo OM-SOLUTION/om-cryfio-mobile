@@ -1,6 +1,10 @@
 import 'package:om_cryfio/features/auth/application/login_flow.dart';
 import 'package:om_cryfio/features/auth/data/datasources/auth_api.dart';
 
+/// Whether signing in failed because nothing answered at the server's address.
+bool isServerUnreachable(Object error) =>
+    error is AuthApiException && error.statusCode == null;
+
 /// Text for the login screen when signing in failed.
 ///
 /// It never shows backend or exception text: those can name internals, and the
