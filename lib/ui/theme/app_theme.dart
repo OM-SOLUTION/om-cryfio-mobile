@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:om_cryfio/ui/theme/status_tones.dart';
+
 abstract final class AppSpacing {
   static const double xs = 4;
   static const double sm = 8;
@@ -192,6 +194,7 @@ abstract final class AppTheme {
       colorScheme: scheme,
       extensions: [
         brightness == Brightness.light ? StatusColors.light : StatusColors.dark,
+        brightness == Brightness.light ? StatusTones.light : StatusTones.dark,
         FolderColors.standard,
       ],
       appBarTheme: AppBarTheme(

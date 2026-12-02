@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:om_cryfio/features/files/application/download_tracker.dart';
 import 'package:om_cryfio/features/files/application/upload_tracker.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
-import 'package:om_cryfio/ui/widgets/middle_ellipsis_text.dart';
+import 'package:om_cryfio/ui/widgets/status_banner.dart';
 
 /// The uploads and downloads in progress, as cards at the bottom of the Files
 /// screen, above the Add button: one for the upload, one for the download.
@@ -100,9 +100,13 @@ class DownloadBanner extends ConsumerWidget {
   }
 }
 
-/// One transfer as a card: an icon, the file's name, a line saying what is
-/// happening, a bar while it [working] (moving when [progress] is null) and a
-/// close button once it has ended.
+/// One transfer as a [StatusBanner], so it looks like every other status
+/// message: while it is going on, the soft blue kind with [icon] (what is
+/// happening) on its tile, the file's name as the title, a line saying what is
+/// happening and a bar in the kind's accent color ([progress], or moving when it
+/// is null); when it has ended, the green kind with a double check, or the red
+/// kind with the prohibited icon and the reason. A close button shows once it
+/// has ended, as [onDismiss] is only given then.
 class TransferCard extends StatelessWidget {
   const TransferCard({
     super.key,
@@ -116,6 +120,9 @@ class TransferCard extends StatelessWidget {
   });
 
   final String name;
+
+  /// What is happening, shown while [working]. Once the transfer has ended the
+  /// banner's own icon for its kind is used.
   final IconData icon;
   final String text;
   final bool working;
@@ -127,79 +134,37 @@ class TransferCard extends StatelessWidget {
   /// Null while the transfer is still going.
   final VoidCallback? onDismiss;
 
-  /// The card's corner radius. The bar inside is a thin line far from the
-  /// corners, so no nested rounded shape needs matching.
-  static const radius = 20.0;
+  /// The kind the card has in each state.
+  StatusKind get kind => failed
+      ? StatusKind.error
+      : working
+      ? StatusKind.info
+      : StatusKind.success;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final onCard = failed ? scheme.onErrorContainer : scheme.onSurface;
+    final tone = StatusBanner.toneIn(Theme.of(context), kind);
 
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      label: '$name: $text',
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-        child: Card(
-          margin: EdgeInsets.zero,
-          color: failed ? scheme.errorContainer : scheme.surfaceContainerHigh,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radius),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.md - 2,
-              AppSpacing.sm,
-              AppSpacing.md - 2,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  color: failed ? scheme.onErrorContainer : scheme.primary,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: StatusBanner(
+        kind: kind,
+        title: name,
+        titleIsFileName: true,
+        message: text,
+        icon: working ? icon : null,
+        footer: working
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 4,
+                  color: tone.accent,
+                  backgroundColor: tone.accent.withValues(alpha: 0.2),
                 ),
-                const SizedBox(width: AppSpacing.sm + 2),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      MiddleEllipsisText(
-                        name,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: onCard,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        text,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: failed
-                              ? scheme.onErrorContainer
-                              : scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (working) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        LinearProgressIndicator(value: progress),
-                      ],
-                    ],
-                  ),
-                ),
-                if (onDismiss != null)
-                  IconButton(
-                    tooltip: 'Dismiss',
-                    icon: Icon(Icons.close, color: onCard),
-                    onPressed: onDismiss,
-                  ),
-              ],
-            ),
-          ),
-        ),
+              )
+            : null,
+        onDismiss: onDismiss,
       ),
     );
   }
