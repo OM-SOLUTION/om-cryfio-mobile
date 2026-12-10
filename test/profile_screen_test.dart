@@ -12,6 +12,7 @@ import 'package:om_cryfio/features/settings/presentation/profile_screen.dart';
 import 'package:om_cryfio/ui/storage_size.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
+import 'package:om_cryfio/ui/widgets/expanding_nav_bar.dart';
 
 void main() {
   setUpAll(() => MarqueeText.enabled = false);
@@ -168,7 +169,7 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(ExpandingNavBar),
         matching: find.byIcon(Icons.settings_outlined),
       ),
     );

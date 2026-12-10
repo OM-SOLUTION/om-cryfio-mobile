@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,6 +51,55 @@ final class FakeFilesRepository implements FilesRepository {
     (folders[parentFolderId] ??= []).add(folder);
     return folder;
   }
+
+  final renamed = <(String, String)>[];
+
+  /// Makes rename fail without making the listing fail.
+  Object? renameFailsWith;
+
+  @override
+  Future<void> rename({required String id, required String name}) async {
+    final error = renameFailsWith;
+    if (error != null) throw error;
+    renamed.add((id, name));
+    for (final items in folders.values) {
+      final index = items.indexWhere((item) => item.id == id);
+      if (index < 0) continue;
+      final old = items[index];
+      items[index] = old.isFolder
+          ? FileItem(id: id, name: name, kind: FileKind.folder, details: '')
+          : FileItem.file(id: id, name: name, details: old.details);
+    }
+  }
+}
+
+/// Answers every request with [body] and keeps the last one.
+final class _OneAnswer implements HttpClientAdapter {
+  _OneAnswer(this.body);
+
+  final Map<String, Object?> body;
+  RequestOptions? request;
+  Object? sent;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    request = options;
+    sent = options.data;
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
 
 void main() {
@@ -221,7 +274,7 @@ void main() {
     );
 
     Future<void> openDialog(WidgetTester tester) async {
-      await tester.tap(find.text('Add'));
+      await tester.tap(find.byTooltip('Add'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('New folder'));
       await tester.pumpAndSettle();
@@ -306,6 +359,177 @@ void main() {
 
       expect(find.text('Folder already exists.'), findsOneWidget);
       expect(repository.created, isEmpty);
+    });
+  });
+
+  test('rename sends PATCH with the name and returns the kept one', () async {
+    final backend = _OneAnswer({
+      'success': true,
+      'data': {'id': 'f1', 'type': 'FILE', 'name': 'Invoice.pdf'},
+    });
+    final api = FilesApi(
+      Dio(BaseOptions(baseUrl: 'http://backend'))..httpClientAdapter = backend,
+    );
+
+    final kept = await api.renameResource(
+      resourceId: 'f1',
+      name: 'Invoice.pdf',
+    );
+
+    expect(backend.request?.method, 'PATCH');
+    expect(backend.request?.path, '/api/v1/resources/f1/name');
+    expect(backend.sent, {'name': 'Invoice.pdf'});
+    expect(kept, 'Invoice.pdf');
+  });
+
+  group('Rename', () {
+    Finder dialogField() => find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+
+    Finder dialogButton(String label) => find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(FilledButton, label),
+    );
+
+    Future<FakeFilesRepository> openRename(
+      WidgetTester tester,
+      String name,
+    ) async {
+      final repository = await pumpApp(tester, {
+        null: [
+          const FileItem(
+            id: 'd1',
+            name: 'Documents',
+            kind: FileKind.folder,
+            details: '',
+          ),
+          FileItem.file(id: 'f1', name: 'Contract.pdf', details: '1.2 MB'),
+        ],
+      });
+      await tester.tap(find.byTooltip('More options for $name'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rename…'));
+      await tester.pumpAndSettle();
+      return repository;
+    }
+
+    testWidgets('renames a file and shows the new name', (tester) async {
+      final repository = await openRename(tester, 'Contract.pdf');
+
+      expect(find.text('Rename file'), findsOneWidget);
+      await tester.enterText(dialogField(), ' Invoice.pdf ');
+      await tester.tap(dialogButton('Rename'));
+      await tester.pumpAndSettle();
+
+      expect(repository.renamed, [('f1', 'Invoice.pdf')]);
+      expect(find.text('Invoice.pdf'), findsOneWidget);
+      expect(find.text('Contract.pdf'), findsNothing);
+    });
+
+    testWidgets('a file starts with its name selected up to the extension', (
+      tester,
+    ) async {
+      await openRename(tester, 'Contract.pdf');
+
+      final field = tester.widget<TextField>(dialogField());
+      expect(field.controller!.text, 'Contract.pdf');
+      expect(
+        field.controller!.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 8),
+      );
+    });
+
+    testWidgets('a folder starts with its whole name selected', (tester) async {
+      final repository = await openRename(tester, 'Documents');
+
+      expect(find.text('Rename folder'), findsOneWidget);
+      final field = tester.widget<TextField>(dialogField());
+      expect(
+        field.controller!.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 9),
+      );
+
+      await tester.enterText(dialogField(), 'Papers');
+      await tester.tap(dialogButton('Rename'));
+      await tester.pumpAndSettle();
+      expect(repository.renamed, [('d1', 'Papers')]);
+      expect(find.text('Papers'), findsOneWidget);
+    });
+
+    testWidgets('the same name or Cancel sends nothing', (tester) async {
+      final repository = await openRename(tester, 'Contract.pdf');
+
+      await tester.tap(dialogButton('Rename'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('More options for Contract.pdf'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rename…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(dialogField(), 'Other.pdf');
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(repository.renamed, isEmpty);
+      expect(find.text('Contract.pdf'), findsOneWidget);
+    });
+
+    testWidgets('an empty name is refused in the dialog', (tester) async {
+      final repository = await openRename(tester, 'Contract.pdf');
+
+      await tester.enterText(dialogField(), '   ');
+      await tester.tap(dialogButton('Rename'));
+      await tester.pump();
+
+      expect(find.text('Enter a name.'), findsOneWidget);
+      expect(repository.renamed, isEmpty);
+    });
+
+    testWidgets('a backend error is shown and the name stays', (tester) async {
+      final repository = await openRename(tester, 'Contract.pdf');
+      repository.renameFailsWith = const FilesApiException(
+        'Name is too strange.',
+      );
+
+      await tester.enterText(dialogField(), 'Invoice.pdf');
+      await tester.tap(dialogButton('Rename'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Name is too strange.'), findsOneWidget);
+      expect(find.text('Contract.pdf'), findsOneWidget);
+      expect(repository.listed, [null]);
+    });
+
+    testWidgets('an item that is gone says so and the list reloads', (
+      tester,
+    ) async {
+      final repository = await openRename(tester, 'Contract.pdf');
+      repository.renameFailsWith = const FilesApiException(
+        'Resource was not found',
+        code: 'RESOURCE_NOT_FOUND',
+      );
+
+      await tester.enterText(dialogField(), 'Invoice.pdf');
+      await tester.tap(dialogButton('Rename'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('This item no longer exists.'), findsOneWidget);
+      expect(repository.listed, [null, null]);
+    });
+
+    testWidgets('a sample item without an id says Coming soon', (tester) async {
+      final repository = await pumpApp(tester, {
+        null: [FileItem.file(name: 'Sample.txt', details: '1 B')],
+      });
+      await tester.tap(find.byTooltip('More options for Sample.txt'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rename…'));
+      await tester.pump();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.textContaining('Coming soon'), findsOneWidget);
+      expect(repository.renamed, isEmpty);
     });
   });
 }

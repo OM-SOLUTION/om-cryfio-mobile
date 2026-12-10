@@ -86,10 +86,14 @@ final class SessionSnapshot {
     required this.sessionVersion,
     required this.tokenVersion,
     required this.accessToken,
+    required this.receivedAt,
   });
   final int sessionVersion;
   final int tokenVersion;
   final String accessToken;
+
+  /// When this phone received [accessToken], by its own clock.
+  final DateTime receivedAt;
 }
 
 final class SessionService {
@@ -97,16 +101,19 @@ final class SessionService {
       this._loginFlow,
       this._tokenStorage,
       this._authApi,
-      {Future<bool> Function()? isNetworkAvailable}
-  ) : _isNetworkAvailable = isNetworkAvailable ?? _assumeNetworkAvailable;
+      {Future<bool> Function()? isNetworkAvailable, DateTime Function()? clock}
+  ) : _isNetworkAvailable = isNetworkAvailable ?? _assumeNetworkAvailable,
+      _clock = clock ?? DateTime.now;
 
   final LoginFlow _loginFlow;
   final RefreshTokenStore _tokenStorage;
   final AuthApi _authApi;
   final Future<bool> Function() _isNetworkAvailable;
+  final DateTime Function() _clock;
   static Future<bool> _assumeNetworkAvailable() async => true;
 
   String? _accessToken;
+  DateTime _accessTokenReceivedAt = DateTime.fromMillisecondsSinceEpoch(0);
   bool _refreshBlocked = false;
 
   int _sessionVersion = 0;
@@ -219,6 +226,7 @@ final class SessionService {
       _sessionVersion++;
       _tokenVersion++;
       _accessToken = tokens.accessToken;
+      _accessTokenReceivedAt = _clock();
       _publish(SessionPhase.authenticated);
     });
   }
@@ -312,6 +320,7 @@ final class SessionService {
       }
       _tokenVersion++;
       _accessToken = tokens.accessToken;
+      _accessTokenReceivedAt = _clock();
     } on AuthApiException catch (error) {
       _accessToken = null;
       _refreshBlocked = true;
@@ -437,6 +446,7 @@ final class SessionService {
       sessionVersion: _sessionVersion,
       tokenVersion: _tokenVersion,
       accessToken: token,
+      receivedAt: _accessTokenReceivedAt,
     );
   }
 
@@ -447,8 +457,9 @@ final class SessionService {
         snapshot.sessionVersion == _sessionVersion;
   }
 
-  /// Refreshes after a 401 only if the rejected token is still current.
-  /// If another request already refreshed it, returns the newer snapshot.
+  /// Replaces the token of [rejected] (refused by the backend, or about to
+  /// expire) only if it is still current. If another request already
+  /// refreshed it, returns the newer snapshot.
   Future<SessionSnapshot> refreshAfterUnauthorized(SessionSnapshot rejected) {
     return _serialize(() async {
       var current = captureSession();

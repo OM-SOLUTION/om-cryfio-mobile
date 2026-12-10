@@ -11,6 +11,9 @@ abstract interface class FilesRepository {
   Future<List<FileItem>> list({String? parentFolderId});
 
   Future<FileItem> createFolder({required String name, String? parentFolderId});
+
+  /// Gives the file or folder with [id] the new [name].
+  Future<void> rename({required String id, required String name});
 }
 
 /// [FilesRepository] over the backend's files endpoints.
@@ -56,6 +59,10 @@ final class ApiFilesRepository implements FilesRepository {
       activity: FileActivity(FileActivityKind.created, DateTime.now()),
     );
   }
+
+  @override
+  Future<void> rename({required String id, required String name}) =>
+      _api.renameResource(resourceId: id, name: name);
 
   /// How an entry from the backend looks on the Files screens. The backend
   /// gives no file count for a folder, no sharing and no activity log yet, so a

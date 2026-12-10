@@ -50,7 +50,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               message: 'Invitations, requests and security alerts appear here.',
             )
           : ListView.separated(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              // The bottom has room to scroll clear of the bar the list runs under.
+              padding: const EdgeInsets.all(AppSpacing.md).copyWith(
+                bottom: AppSpacing.md + MediaQuery.paddingOf(context).bottom,
+              ),
               itemCount: items.length,
               separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
               itemBuilder: (context, index) {

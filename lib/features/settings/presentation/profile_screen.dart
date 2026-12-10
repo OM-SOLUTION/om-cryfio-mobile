@@ -24,7 +24,10 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+        // Room to scroll clear of the bottom bar, which the list runs under.
+        padding: EdgeInsets.only(
+          bottom: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           _Header(profile: profile),
           _Field(

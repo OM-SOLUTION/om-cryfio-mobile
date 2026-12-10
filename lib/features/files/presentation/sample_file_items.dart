@@ -147,4 +147,22 @@ class SampleFilesRepository implements FilesRepository {
     _items.insert(0, folder);
     return folder;
   }
+
+  /// Renames the item with [id]. The samples have no id, so the app never
+  /// gets here with them (renaming one says "Coming soon").
+  @override
+  Future<void> rename({required String id, required String name}) async {
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index < 0) return;
+    final old = _items[index];
+    _items[index] = FileItem(
+      id: old.id,
+      name: name,
+      kind: old.isFolder ? FileKind.folder : fileKindForName(name),
+      details: old.details,
+      activity: old.activity,
+      collaborators: old.collaborators,
+      favorite: old.favorite,
+    );
+  }
 }

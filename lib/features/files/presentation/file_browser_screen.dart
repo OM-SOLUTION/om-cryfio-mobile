@@ -20,8 +20,10 @@ import 'package:om_cryfio/features/keys/presentation/unlock_dialog.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/coming_soon.dart';
 import 'package:om_cryfio/ui/widgets/empty_state.dart';
+import 'package:om_cryfio/ui/widgets/fab_menu.dart';
 import 'package:om_cryfio/ui/widgets/file_grid_tile.dart';
 import 'package:om_cryfio/ui/widgets/file_list_tile.dart';
+import 'package:om_cryfio/ui/widgets/name_dialog.dart';
 import 'package:om_cryfio/ui/widgets/pill_surface.dart';
 import 'package:om_cryfio/ui/widgets/search_field.dart';
 import 'package:om_cryfio/ui/widgets/view_mode_toggle.dart';
@@ -31,7 +33,8 @@ import 'package:om_cryfio/ui/widgets/view_mode_toggle.dart';
 // more columns.
 const _gridMinTileWidth = 340.0;
 
-// Keeps the last row clear of the floating action button.
+// Keeps the last row clear of the floating action button. On top of it, the
+// bottom bar's height, which the list runs under.
 const _bottomClearance = 96.0;
 
 // The search strip floats over the files, so they start below its height.
@@ -88,36 +91,6 @@ class FileBrowserScreen extends ConsumerWidget {
         .start(resourceId: id, name: name, key: key);
   }
 
-  void _showAddSheet(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.upload_file_outlined),
-              title: const Text('Upload file'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _uploadFile(context, ref);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.create_new_folder_outlined),
-              title: const Text('New folder'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _newFolder(context, ref);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   /// Opens the encryption key (asking for the password if needed), lets the
   /// user choose a file and uploads it into this folder. The banner at the
   /// bottom shows how it goes.
@@ -165,7 +138,8 @@ class FileBrowserScreen extends ConsumerWidget {
   Future<void> _newFolder(BuildContext context, WidgetRef ref) async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => const _FolderNameDialog(),
+      builder: (_) =>
+          const NameDialog(title: 'New folder', actionLabel: 'Create'),
     );
     if (name == null || !context.mounted) return;
 
@@ -221,11 +195,11 @@ class FileBrowserScreen extends ConsumerWidget {
             ),
           ),
           // The upload in progress, above the Add button.
-          const Positioned(
+          Positioned(
             left: AppSpacing.md,
             right: AppSpacing.md,
-            bottom: 88,
-            child: TransferBanners(),
+            bottom: 88 + MediaQuery.paddingOf(context).bottom,
+            child: const TransferBanners(),
           ),
           // The search bar, and next to it the list/grid switch, on a strip
           // that fades from the page color at the top to transparent.
@@ -264,10 +238,24 @@ class FileBrowserScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddSheet(context, ref),
-        icon: const Icon(Icons.add),
-        label: const Text('Add'),
+      // Above the bottom bar, which the screen runs under.
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        // Opens into the two choices, which rise from the button.
+        child: FabMenu(
+          actions: [
+            FabMenuAction(
+              icon: Icons.upload_file_outlined,
+              label: 'Upload file',
+              onPressed: () => _uploadFile(context, ref),
+            ),
+            FabMenuAction(
+              icon: Icons.create_new_folder_outlined,
+              label: 'New folder',
+              onPressed: () => _newFolder(context, ref),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -314,62 +302,6 @@ class _LoadError extends StatelessWidget {
   }
 }
 
-/// Asks for a folder's name and pops it, trimmed, or nothing on cancel. The
-/// backend takes up to 255 characters.
-class _FolderNameDialog extends StatefulWidget {
-  const _FolderNameDialog();
-
-  @override
-  State<_FolderNameDialog> createState() => _FolderNameDialogState();
-}
-
-class _FolderNameDialogState extends State<_FolderNameDialog> {
-  final _controller = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final name = _controller.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = 'Enter a name.');
-    } else if (name.length > 255) {
-      setState(() => _error = 'A name can have 255 characters at most.');
-    } else {
-      Navigator.pop(context, name);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('New folder'),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        textInputAction: TextInputAction.done,
-        decoration: InputDecoration(labelText: 'Name', errorText: _error),
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-        onSubmitted: (_) => _submit(),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('Create')),
-      ],
-    );
-  }
-}
-
 class _ListBody extends StatelessWidget {
   const _ListBody({
     required this.items,
@@ -389,9 +321,9 @@ class _ListBody extends StatelessWidget {
       child: ListView(
         // Pulling works even when the list is short.
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(
+        padding: EdgeInsets.only(
           top: _stripHeight,
-          bottom: _bottomClearance,
+          bottom: _bottomClearance + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
           for (final item in items)
@@ -501,10 +433,17 @@ class _GridBody extends ConsumerWidget {
                     gap,
                     folders.isEmpty ? _stripHeight : gap,
                     gap,
-                    _bottomClearance,
+                    0,
                   ),
                   sliver: grid(files, tileHeight),
                 ),
+              // The room at the end, whichever of the two grids is last: clear
+              // of the Add button and of the bottom bar the grid runs under.
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: _bottomClearance + MediaQuery.paddingOf(context).bottom,
+                ),
+              ),
             ],
           ),
         );

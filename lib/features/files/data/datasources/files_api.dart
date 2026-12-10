@@ -120,6 +120,22 @@ final class FilesApi {
     );
   }
 
+  /// Gives a file or folder a new name (the backend trims it and takes 1 to
+  /// 255 characters; two items in one folder may have the same name). Returns
+  /// the name the backend kept. Only the owner can rename for now.
+  Future<String> renameResource({
+    required String resourceId,
+    required String name,
+  }) async {
+    final data = await _send(
+      () => _dio.patch<dynamic>(
+        '/api/v1/resources/$resourceId/name',
+        data: {'name': name},
+      ),
+    );
+    return data['name'] as String;
+  }
+
   Future<UploadPlan> initializeUpload({
     String? parentFolderId,
     required String fileName,

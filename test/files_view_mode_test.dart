@@ -12,6 +12,7 @@ import 'package:om_cryfio/ui/widgets/pill_surface.dart';
 import 'package:om_cryfio/ui/widgets/search_field.dart';
 import 'package:om_cryfio/ui/widgets/view_mode_toggle.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
+import 'package:om_cryfio/ui/widgets/expanding_nav_bar.dart';
 
 void main() {
   // The scrolling text never stops, which would keep the screen from settling.
@@ -113,14 +114,14 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(ExpandingNavBar),
         matching: find.byIcon(Icons.settings_outlined),
       ),
     );
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(ExpandingNavBar),
         matching: find.byIcon(Icons.folder_outlined),
       ),
     );

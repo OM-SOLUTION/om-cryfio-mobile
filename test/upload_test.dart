@@ -458,7 +458,7 @@ void main() {
     }
 
     Future<void> chooseUpload(WidgetTester tester) async {
-      await tester.tap(find.text('Add'));
+      await tester.tap(find.byTooltip('Add'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Upload file'));
       await tester.pump();

@@ -9,6 +9,7 @@ import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/features/auth/application/logout_flow_providers.dart';
 import 'package:om_cryfio/features/auth/application/session_service.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
+import 'package:om_cryfio/ui/widgets/expanding_nav_bar.dart';
 
 void main() {
   // The scrolling text never stops, which would keep the screen from settling.
@@ -43,7 +44,7 @@ void main() {
 
   // Tab icons also appear inside screens, so look only in the navigation bar.
   Finder navIcon(IconData icon) => find.descendant(
-    of: find.byType(NavigationBar),
+    of: find.byType(ExpandingNavBar),
     matching: find.byIcon(icon),
   );
 
@@ -56,7 +57,7 @@ void main() {
     await pumpApp(tester);
 
     expect(find.widgetWithText(AppBar, 'My files'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(ExpandingNavBar), findsOneWidget);
   });
 
   testWidgets('bottom navigation switches between tabs', (tester) async {
@@ -76,9 +77,36 @@ void main() {
     expect(find.widgetWithText(AppBar, 'My files'), findsOneWidget);
   });
 
+  testWidgets('the Add button and the end of the list clear the bottom bar', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final barTop = tester.getTopLeft(find.byType(ExpandingNavBar)).dy;
+    final bar = tester.getRect(find.byType(ExpandingNavBar));
+    // The bar's top is the floating container's top.
+    final pillsTop = bar.top;
+
+    // The button floats above the bar, not behind it.
+    expect(
+      tester.getBottomLeft(find.byTooltip('Add')).dy,
+      lessThanOrEqualTo(pillsTop),
+    );
+    expect(barTop, lessThan(tester.view.physicalSize.height));
+
+    // At the end of the list, the last row is above the bar too.
+    await tester.drag(find.byType(ListView).first, const Offset(0, -20000));
+    await tester.pumpAndSettle();
+    final lastRow = find.byType(Card).last;
+    expect(tester.getBottomLeft(lastRow).dy, lessThanOrEqualTo(bar.top));
+  });
+
   Future<void> tapLogOut(WidgetTester tester) async {
     await openTab(tester, Icons.settings_outlined);
     await tester.scrollUntilVisible(find.text('Log out'), 200);
+    // The list runs under the bottom bar: scroll to its end so the row is
+    // clear of it.
+    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Log out'));
     await tester.pumpAndSettle();
   }

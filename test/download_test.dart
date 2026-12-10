@@ -138,6 +138,10 @@ final class _Repo implements FilesRepository {
     required String name,
     String? parentFolderId,
   }) => throw UnimplementedError();
+
+  @override
+  Future<void> rename({required String id, required String name}) =>
+      throw UnimplementedError();
 }
 
 void main() {

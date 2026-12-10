@@ -18,6 +18,7 @@ import 'package:om_cryfio/features/auth/data/datasources/auth_api.dart';
 import 'package:om_cryfio/features/auth/presentation/login_screen.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
+import 'package:om_cryfio/ui/widgets/expanding_nav_bar.dart';
 
 import 'session_service_test.dart' show FakeTokenStorage;
 
@@ -158,12 +159,12 @@ void main() {
 
       // Checking for a saved session.
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(ExpandingNavBar), findsNothing);
 
       states.add(const SessionState(phase: SessionPhase.signedOut));
       await tester.pumpAndSettle();
       expect(find.byType(LoginScreen), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(ExpandingNavBar), findsNothing);
 
       states.add(const SessionState(phase: SessionPhase.authenticated));
       await tester.pumpAndSettle();
@@ -173,7 +174,7 @@ void main() {
       states.add(const SessionState(phase: SessionPhase.signedOut));
       await tester.pumpAndSettle();
       expect(find.byType(LoginScreen), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(ExpandingNavBar), findsNothing);
     });
 
     testWidgets('an unreachable server shows a retry screen', (tester) async {

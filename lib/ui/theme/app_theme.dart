@@ -171,19 +171,64 @@ class FolderColors extends ThemeExtension<FolderColors> {
   }
 }
 
-/// The single place where the app's look is defined. Every value here is a
-/// placeholder until the visual direction is decided.
-abstract final class AppTheme {
-  static const seedColor = Color(0xFF5B4BB7);
+/// The place to change the app's main colors.
+abstract final class AppColors {
+  // Raw brand palette only
+  static const navy  = Color(0xFF10214B);
+  static const gold  = Color(0xFFD7BD88);
+  static const taupe = Color(0xFFD0C3BA);
+  static const cream = Color(0xFFEBE7E1);
+  static const pink  = Color(0xFFD65780);
 
+  static ColorScheme scheme(Brightness b) {
+    ColorScheme from(Color c) =>
+        ColorScheme.fromSeed(seedColor: c, brightness: b);
+
+    final p = from(pink), n = from(navy), g = from(gold);
+    final light = b == Brightness.light;
+
+    return p.copyWith(
+      // Primary = pink
+      primary: light ? pink : p.primary,
+      onPrimary: light ? Colors.white : p.onPrimary,
+
+      // Secondary = navy family
+      secondary: n.primary,
+      onSecondary: n.onPrimary,
+      secondaryContainer: n.primaryContainer,
+      onSecondaryContainer: n.onPrimaryContainer,
+
+      // Tertiary = gold family
+      tertiary: g.primary,
+      onTertiary: g.onPrimary,
+      tertiaryContainer: g.primaryContainer,
+      onTertiaryContainer: g.onPrimaryContainer,
+
+      // Neutrals: cream/taupe ladder in light, navy-tinted in dark
+      surface: light ? cream : n.surface,
+      onSurface: light ? navy : n.onSurface,
+      onSurfaceVariant: n.onSurfaceVariant,
+      outline: n.outline,
+      outlineVariant: light ? taupe : n.outlineVariant,
+      surfaceContainerLowest: light ? Colors.white : n.surfaceContainerLowest,
+      surfaceContainerLow: light ? const Color(0xFFF3F0EB) : n.surfaceContainerLow,
+      surfaceContainer: light ? const Color(0xFFEDE9E3) : n.surfaceContainer,
+      surfaceContainerHigh: light ? const Color(0xFFE3DDD5) : n.surfaceContainerHigh,
+      surfaceContainerHighest: light ? taupe : n.surfaceContainerHighest,
+    );
+  }
+}
+
+
+
+/// The single place where the app's look is defined. Every value here is a
+/// placeholder until the visual direction is decided. Colors: see [AppColors].
+abstract final class AppTheme {
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seedColor,
-      brightness: brightness,
-    );
+    final scheme = AppColors.scheme(brightness);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),
     );
@@ -203,12 +248,6 @@ abstract final class AppTheme {
         // Set explicitly: otherwise Material switches the bar to a darker
         // color (surfaceContainer) as soon as the page scrolls under it.
         backgroundColor: scheme.surface,
-      ),
-      // The bottom bar is the same color as the pages above it.
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(minimumSize: minimumSize, shape: shape),
