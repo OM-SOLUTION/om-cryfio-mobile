@@ -1,30 +1,111 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:om_cryfio/main.dart';
+import 'package:om_cryfio/app/app.dart';
+import 'package:om_cryfio/features/auth/application/auth_gate.dart';
+import 'package:om_cryfio/features/auth/application/logout_flow_providers.dart';
+import 'package:om_cryfio/features/auth/application/session_service.dart';
+import 'package:om_cryfio/ui/widgets/marquee_text.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  // The scrolling text never stops, which would keep the screen from settling.
+  setUpAll(() => MarqueeText.enabled = false);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  var logoutCalls = 0;
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  setUp(() => logoutCalls = 0);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  Future<void> pumpApp(WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authGateProvider.overrideWithValue(AuthGate.signedIn),
+          logoutFlowProvider.overrideWithValue(() async {
+            logoutCalls++;
+            return const LogoutResult(
+              remoteAttempted: true,
+              remoteRevoked: true,
+              localTokenDeleted: true,
+              markerRecorded: true,
+              markerCleared: true,
+            );
+          }),
+        ],
+        child: const OmCryfioApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  // Tab icons also appear inside screens, so look only in the navigation bar.
+  Finder navIcon(IconData icon) => find.descendant(
+    of: find.byType(NavigationBar),
+    matching: find.byIcon(icon),
+  );
+
+  Future<void> openTab(WidgetTester tester, IconData icon) async {
+    await tester.tap(navIcon(icon));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('app starts on the file browser', (tester) async {
+    await pumpApp(tester);
+
+    expect(find.widgetWithText(AppBar, 'My files'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('bottom navigation switches between tabs', (tester) async {
+    await pumpApp(tester);
+
+    await openTab(tester, Icons.people_outline);
+    expect(find.widgetWithText(AppBar, 'Shared'), findsOneWidget);
+    expect(find.text('With me'), findsOneWidget);
+
+    await openTab(tester, Icons.notifications_outlined);
+    expect(find.widgetWithText(AppBar, 'Notifications'), findsOneWidget);
+
+    await openTab(tester, Icons.settings_outlined);
+    expect(find.widgetWithText(AppBar, 'Settings'), findsOneWidget);
+
+    await openTab(tester, Icons.folder_outlined);
+    expect(find.widgetWithText(AppBar, 'My files'), findsOneWidget);
+  });
+
+  Future<void> tapLogOut(WidgetTester tester) async {
+    await openTab(tester, Icons.settings_outlined);
+    await tester.scrollUntilVisible(find.text('Log out'), 200);
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('log out asks first and does nothing on cancel', (tester) async {
+    await pumpApp(tester);
+    await tapLogOut(tester);
+
+    expect(find.text('Log out?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(logoutCalls, 0);
+    expect(find.text('Log out?'), findsNothing);
+  });
+
+  testWidgets('log out runs the logout flow once when confirmed', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tapLogOut(tester);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Log out'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(logoutCalls, 1);
   });
 }
