@@ -5,20 +5,30 @@ import 'package:om_cryfio/features/auth/application/login_flow_providers.dart';
 import 'package:om_cryfio/features/auth/application/session_service.dart';
 import 'package:om_cryfio/features/auth/data/services/auth_providers.dart';
 import 'package:om_cryfio/features/auth/data/services/token_storage_provider.dart';
+import 'package:om_cryfio/core/network/api_client.dart';
+import 'package:om_cryfio/features/auth/data/services/device_key_store.dart';
+import 'package:om_cryfio/features/auth/data/services/device_key_store_provider.dart';
 
 final sessionServiceProvider = Provider<SessionService>((ref) {
   final connectivity = Connectivity();
   final service = SessionService(
-    ref.watch(loginFlowProvider),
-    ref.watch(tokenStorageProvider),
-    ref.watch(authApiProvider),
-    isNetworkAvailable: () async {
-      final connections = await connectivity.checkConnectivity();
-      return connections.any((connection) => connection != ConnectivityResult.none);
-    }
+      ref.watch(loginFlowProvider),
+      ref.watch(tokenStorageProvider),
+      ref.watch(authApiProvider),
+      isNetworkAvailable: () async {
+        final connections = await connectivity.checkConnectivity();
+        return connections.any((connection) =>
+        connection != ConnectivityResult.none);
+      },
+      deviceBinding: DeviceBinding(
+        store: ref.watch(deviceKeyStoreProvider),
+        refreshUrl: refreshProofUrl
+      )
   );
-  ref.onDispose(service.dispose);
-  return service;
+  ref.onDispose(service.dispose
+  );
+  return
+  service;
 });
 
 final sessionRestoreProvider = FutureProvider<bool>((ref) {
