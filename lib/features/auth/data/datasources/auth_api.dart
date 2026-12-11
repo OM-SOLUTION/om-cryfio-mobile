@@ -101,6 +101,8 @@ final class AuthApi {
     required String challengeId,
     required String clientProof,
     required String deviceName,
+    String? devicePublicJwk,
+    String? deviceLoginProof,
   }) async {
     try {
       final response = await _dio.post<dynamic>(
@@ -109,6 +111,8 @@ final class AuthApi {
           'challengeId': challengeId,
           'clientProof': clientProof,
           'deviceName': deviceName,
+          'devicePublicJwk': ?devicePublicJwk,
+          'deviceLoginProof': ?deviceLoginProof,
         },
       );
       final data = _successData(response);
@@ -122,11 +126,17 @@ final class AuthApi {
     }
   }
 
-  Future<RefreshedTokens> refreshTokens({required String refreshToken}) async {
+  Future<RefreshedTokens> refreshTokens({
+    required String refreshToken,
+    String? deviceRefreshProof,
+  }) async {
     try {
       final response = await _dio.post<dynamic>(
         '/api/v1/auth/refresh',
-        data: {'refreshToken': refreshToken},
+        data: {
+          'refreshToken': refreshToken,
+          'deviceRefreshProof': ?deviceRefreshProof,
+        },
       );
       final data = _successData(response);
       return RefreshedTokens(
