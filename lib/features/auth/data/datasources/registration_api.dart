@@ -7,6 +7,7 @@ final class StartRegistrationRequest {
     required this.lastName,
     required this.username,
   });
+
   final String email;
   final String firstName;
   final String lastName;
@@ -28,6 +29,7 @@ final class PendingRegistration {
     required this.email,
     required this.status,
   });
+
   final String accountId;
   final String email;
   final String status;
@@ -40,6 +42,7 @@ final class VerifiedRegistration {
     required this.status,
     required this.registrationToken,
   });
+
   final String accountId;
   final String email;
   final String status;
@@ -52,6 +55,7 @@ final class CompletedRegistration {
     required this.status,
     required this.activatedAt,
   });
+
   final String accountId;
   final String status;
   final String? activatedAt;
@@ -59,14 +63,18 @@ final class CompletedRegistration {
 
 final class RegistrationApiException implements Exception {
   const RegistrationApiException(this.message);
+
   final String message;
+
   @override
   String toString() => 'RegistrationApiException: $message';
 }
 
 final class RegistrationApi {
   RegistrationApi(this._dio);
+
   final Dio _dio;
+
   Future<PendingRegistration> start(StartRegistrationRequest request) async {
     try {
       final response = await _dio.post<dynamic>(
@@ -128,7 +136,18 @@ final class RegistrationApi {
     }
   }
 
-  Map<String, dynamic> _successData(Response<dynamic> response) {
+  Future<void> resendVerificationCode({required String accountId}) async {
+    try {
+      final response = await _dio.post<dynamic>(
+        '/api/v1/registrations/${Uri.encodeComponent(accountId)}/email-verification/resend',
+      );
+      _successBody(response);
+    } on DioException catch (error) {
+      throw _dioError(error);
+    }
+  }
+
+  Map<String, dynamic> _successBody(Response<dynamic> response) {
     if (response.data is! Map) {
       throw const RegistrationApiException(
         'Backend returned an invalid response.',
@@ -140,6 +159,11 @@ final class RegistrationApi {
         body['message'] as String? ?? 'Request was rejected.',
       );
     }
+    return body;
+  }
+
+  Map<String, dynamic> _successData(Response<dynamic> response) {
+    final body = _successBody(response);
     if (body['data'] is! Map) {
       throw const RegistrationApiException(
         'Backend response does not contain data.',
