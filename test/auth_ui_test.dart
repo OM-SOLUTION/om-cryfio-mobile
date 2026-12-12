@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/features/files/application/files_providers.dart';
+import 'package:om_cryfio/features/files/presentation/sample_file_items.dart';
 import 'package:om_cryfio/app/app.dart';
 import 'package:om_cryfio/app/router.dart';
 import 'package:om_cryfio/features/auth/application/auth_gate.dart';
@@ -16,6 +18,7 @@ import 'package:om_cryfio/features/auth/data/datasources/auth_api.dart';
 import 'package:om_cryfio/features/auth/presentation/login_screen.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
+import 'package:om_cryfio/ui/widgets/expanding_nav_bar.dart';
 
 import 'session_service_test.dart' show FakeTokenStorage;
 
@@ -143,6 +146,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            filesRepositoryProvider.overrideWithValue(SampleFilesRepository()),
             sessionStateProvider.overrideWith((ref) async* {
               yield const SessionState(phase: SessionPhase.restoring);
               yield* states.stream;
@@ -155,12 +159,12 @@ void main() {
 
       // Checking for a saved session.
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(ExpandingNavBar), findsNothing);
 
       states.add(const SessionState(phase: SessionPhase.signedOut));
       await tester.pumpAndSettle();
       expect(find.byType(LoginScreen), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(ExpandingNavBar), findsNothing);
 
       states.add(const SessionState(phase: SessionPhase.authenticated));
       await tester.pumpAndSettle();
@@ -170,7 +174,7 @@ void main() {
       states.add(const SessionState(phase: SessionPhase.signedOut));
       await tester.pumpAndSettle();
       expect(find.byType(LoginScreen), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(ExpandingNavBar), findsNothing);
     });
 
     testWidgets('an unreachable server shows a retry screen', (tester) async {

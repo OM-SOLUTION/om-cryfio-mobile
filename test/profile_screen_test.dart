@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/features/files/application/files_providers.dart';
+import 'package:om_cryfio/features/files/presentation/sample_file_items.dart';
 import 'package:om_cryfio/app/app.dart';
 import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/features/settings/application/account_profile_providers.dart';
@@ -10,6 +12,7 @@ import 'package:om_cryfio/features/settings/presentation/profile_screen.dart';
 import 'package:om_cryfio/ui/storage_size.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
+import 'package:om_cryfio/ui/widgets/expanding_nav_bar.dart';
 
 void main() {
   setUpAll(() => MarqueeText.enabled = false);
@@ -156,6 +159,7 @@ void main() {
       ProviderScope(
         overrides: [
           authGateProvider.overrideWithValue(AuthGate.signedIn),
+          filesRepositoryProvider.overrideWithValue(SampleFilesRepository()),
           accountProfileProvider.overrideWithValue(withUsername),
         ],
         child: const OmCryfioApp(),
@@ -165,7 +169,7 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(ExpandingNavBar),
         matching: find.byIcon(Icons.settings_outlined),
       ),
     );

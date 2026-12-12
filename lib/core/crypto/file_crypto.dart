@@ -18,6 +18,43 @@ final class FileHeader {
   final Uint8List fileVersionId;
   final Uint8List noncePrefix;
 
+  /// Reads a header written by [toJson]. Throws a [FormatException] for
+  /// anything that is not exactly a version 1 header.
+  factory FileHeader.fromJson(Map<String, dynamic> json) {
+    Never bad() =>
+        throw const FormatException('Invalid encrypted-file header.');
+
+    final version = json['version'];
+    final plainSize = json['plainSize'];
+    final chunkSize = json['chunkSize'];
+    final fileVersionId = json['fileVersionId'];
+    final noncePrefix = json['noncePrefix'];
+    if (json['format'] != 'om-cryfio-file' ||
+        json['algorithm'] != 'AES-256-GCM' ||
+        version is! int ||
+        plainSize is! int ||
+        chunkSize is! int ||
+        fileVersionId is! String ||
+        noncePrefix is! String) {
+      bad();
+    }
+    try {
+      return FileHeader(
+        version: version,
+        plainSize: plainSize,
+        chunkSize: chunkSize,
+        fileVersionId: Uint8List.fromList(
+          base64Url.decode(base64Url.normalize(fileVersionId)),
+        ),
+        noncePrefix: Uint8List.fromList(
+          base64Url.decode(base64Url.normalize(noncePrefix)),
+        ),
+      );
+    } on FormatException {
+      bad();
+    }
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'format': 'om-cryfio-file',
@@ -169,12 +206,17 @@ final class FileCrypto {
     return plaintext;
   }
 
-  int _chunkCount({required int plainSize, required int chunkSize}) {
+  /// How many chunks a file of [plainSize] bytes has. An empty file still has
+  /// one (empty) chunk.
+  static int chunkCountFor({required int plainSize, required int chunkSize}) {
     if (plainSize == 0) {
       return 1;
     }
     return (plainSize + chunkSize - 1) ~/ chunkSize;
   }
+
+  int _chunkCount({required int plainSize, required int chunkSize}) =>
+      chunkCountFor(plainSize: plainSize, chunkSize: chunkSize);
 
   Future<Uint8List> _hashHeader(FileHeader header) async {
     final hash = await Sha256().hash(header.toCanonicalBytes());

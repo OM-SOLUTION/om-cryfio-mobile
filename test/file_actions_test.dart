@@ -3,6 +3,8 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/features/files/application/files_providers.dart';
+import 'package:om_cryfio/features/files/presentation/sample_file_items.dart';
 import 'package:om_cryfio/app/app.dart';
 import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/features/files/application/file_actions.dart';
@@ -67,6 +69,7 @@ void main() {
         overrides: [
           fileActionsProvider.overrideWithValue(spy),
           authGateProvider.overrideWithValue(AuthGate.signedIn),
+          filesRepositoryProvider.overrideWithValue(SampleFilesRepository()),
         ],
         child: const OmCryfioApp(),
       ),
@@ -233,7 +236,7 @@ void main() {
         'Download',
         'Share…',
         'Copy…',
-        'Rename',
+        'Rename…',
         'Move…',
         'Upload new version',
         'Version history',
@@ -264,6 +267,9 @@ void main() {
 
     testWidgets('the favorite entry follows the item', (tester) async {
       await openFiles(tester);
+      // This row's button is under the floating Add button: scroll it clear.
+      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
 
       await openRowMenu(tester, 'Notes.txt');
       expect(find.text('Remove from favorites'), findsOneWidget);
@@ -273,7 +279,7 @@ void main() {
       await openFiles(tester);
       await openRowMenu(tester, 'Documents');
 
-      await tester.tap(find.text('Rename'));
+      await tester.tap(find.text('Rename…'));
       await tester.pumpAndSettle();
 
       expect(spy.calls, ['rename:Documents']);

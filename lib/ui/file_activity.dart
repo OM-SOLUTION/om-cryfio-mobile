@@ -1,5 +1,6 @@
 /// What was last done to a file or folder.
 enum FileActivityKind {
+  created('Created'),
   uploaded('Uploaded'),
   edited('Edited'),
   shared('Shared'),

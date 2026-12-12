@@ -10,6 +10,7 @@ import 'package:om_cryfio/ui/widgets/coming_soon.dart';
 import 'package:om_cryfio/ui/widgets/empty_state.dart';
 import 'package:om_cryfio/ui/widgets/file_list_tile.dart';
 import 'package:om_cryfio/ui/widgets/search_field.dart';
+import 'package:om_cryfio/ui/widgets/tabbed_panel.dart';
 
 /// What the user shares and what is shared with them, in two tabs: items
 /// others shared with the user, and items the user owns that others can reach.
@@ -51,23 +52,16 @@ class _SharedScreenState extends State<SharedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strip = TabbedPanel.stripColor(Theme.of(context).colorScheme);
+
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Shared'),
-          bottom: const TabBar(
-            // Each tab is as wide as its text, so large text scrolls the tabs
-            // instead of squeezing a label.
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              Tab(text: 'With me'),
-              Tab(text: 'By me'),
-            ],
-          ),
-        ),
-        body: TabBarView(
+        // The app bar has the strip's color, so the tabs sit in one header.
+        backgroundColor: strip,
+        appBar: AppBar(title: const Text('Shared'), backgroundColor: strip),
+        body: TabbedPanel(
+          labels: const ['With me', 'By me'],
           children: [
             _SharedWithMeTab(items: _withMe),
             _SharedByMeTab(items: _byMe, onChanged: _byMeChanged),
@@ -118,7 +112,10 @@ class _SharedWithMeTab extends StatelessWidget {
         const _SearchRow(hint: 'Search shared with me'),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+            // Room to scroll clear of the bottom bar, which the list runs under.
+            padding: EdgeInsets.only(
+              bottom: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               for (final shared in items)
                 FileListTile(
@@ -177,7 +174,10 @@ class _SharedByMeTab extends StatelessWidget {
         const _SearchRow(hint: 'Search shared by me'),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+            // Room to scroll clear of the bottom bar, which the list runs under.
+            padding: EdgeInsets.only(
+              bottom: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               for (final entry in items)
                 FileListTile(

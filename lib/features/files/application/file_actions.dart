@@ -1,9 +1,14 @@
-import 'package:flutter/widgets.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:om_cryfio/features/files/application/files_providers.dart';
+import 'package:om_cryfio/features/files/data/datasources/files_api.dart';
 import 'package:om_cryfio/features/files/domain/file_item.dart';
 import 'package:om_cryfio/features/sharing/domain/sharing.dart';
 import 'package:om_cryfio/ui/widgets/coming_soon.dart';
+import 'package:om_cryfio/ui/widgets/name_dialog.dart';
 
 /// Everything a file or folder menu can do.
 enum FileAction {
@@ -85,9 +90,9 @@ List<FileAction> menuActionsFor(FileItem item, {ShareRole? role}) {
   };
 }
 
-/// What happens when a menu action is chosen. Every method is a placeholder
-/// that says "Coming soon"; replace its body with the real behavior. The roles
-/// listed are who may use the action.
+/// What happens when a menu action is chosen. Rename is real; every other
+/// method is a placeholder that says "Coming soon": replace its body with the
+/// real behavior. The roles listed are who may use the action.
 class FileActions {
   const FileActions();
 
@@ -101,8 +106,47 @@ class FileActions {
   /// encrypts it again under a new key. Files only. Owner, Editor, Viewer.
   void copy(BuildContext context, FileItem item) => showComingSoon(context);
 
-  /// Renames the item. Owner, Editor.
-  void rename(BuildContext context, FileItem item) => showComingSoon(context);
+  /// Asks for a new name and renames the item, then reloads the folders shown.
+  /// Owner, Editor (the backend lets only the owner rename for now). A sample
+  /// item (no id) says "Coming soon".
+  void rename(BuildContext context, FileItem item) =>
+      unawaited(_rename(context, item));
+
+  Future<void> _rename(BuildContext context, FileItem item) async {
+    final id = item.id;
+    if (id == null) {
+      showComingSoon(context);
+      return;
+    }
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => NameDialog(
+        title: item.isFolder ? 'Rename folder' : 'Rename file',
+        actionLabel: 'Rename',
+        initialName: item.name,
+        keepExtension: !item.isFolder,
+      ),
+    );
+    if (name == null || name == item.name) return;
+
+    try {
+      await container.read(filesRepositoryProvider).rename(id: id, name: name);
+    } on FilesApiException catch (error) {
+      final gone = error.code == 'RESOURCE_NOT_FOUND';
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(gone ? 'This item no longer exists.' : error.message),
+        ),
+      );
+      // A missing item is taken off the list; any other failure leaves it.
+      if (!gone) return;
+    }
+    // The item may be in any folder that is open, so reload them all.
+    container.invalidate(folderItemsProvider);
+  }
 
   /// Moves the item to another folder. Owner; an Editor only inside the shared
   /// folder they were given.

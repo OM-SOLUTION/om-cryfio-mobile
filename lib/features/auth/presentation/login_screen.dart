@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'package:om_cryfio/features/auth/application/login_error_message.dart';
 import 'package:om_cryfio/features/auth/application/session_providers.dart';
 import 'package:om_cryfio/features/auth/application/session_service.dart';
 import 'package:om_cryfio/features/auth/presentation/server_address_hint.dart';
+import 'package:om_cryfio/features/keys/application/identity_providers.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/auth_links_row.dart';
 import 'package:om_cryfio/ui/widgets/auth_scaffold.dart';
@@ -59,12 +62,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     await WidgetsBinding.instance.endOfFrame;
 
     final session = ref.read(sessionServiceProvider);
+    // Taken now, because the router leaves this screen once the login is done.
+    final identity = ref.read(identityProvider.notifier);
+    final password = _password.text;
     try {
       await session.login(
         email: _email.text,
-        password: _password.text,
+        password: password,
         deviceName: 'OM-Cryfio ${defaultTargetPlatform.name}',
       );
+      // Open the encryption key with the same password while it is at hand. It
+      // takes a few seconds and the app is already on its way, so nobody waits
+      // for it; uploads and downloads wait for it when they need it.
+      unawaited(identity.unlockWithPassword(password));
     } catch (error) {
       if (!mounted) return;
       setState(() {

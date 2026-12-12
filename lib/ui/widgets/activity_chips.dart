@@ -26,6 +26,7 @@ class ActivityChips extends StatelessWidget {
   final DateTime? now;
 
   static IconData iconFor(FileActivityKind kind) => switch (kind) {
+    FileActivityKind.created => Icons.add_circle_outline,
     FileActivityKind.uploaded => Icons.upload_outlined,
     FileActivityKind.edited => Icons.edit_outlined,
     FileActivityKind.shared => Icons.people_outline,

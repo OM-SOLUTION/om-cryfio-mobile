@@ -196,14 +196,14 @@ void main() {
 
       await tester.tap(find.byTooltip('More options for Contract.pdf'));
       await tester.pumpAndSettle();
-      expect(find.text('Rename'), findsOneWidget);
+      expect(find.text('Rename…'), findsOneWidget);
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip('More options for Family photos'));
       await tester.pumpAndSettle();
       expect(find.text('Details'), findsOneWidget);
-      expect(find.text('Rename'), findsNothing);
+      expect(find.text('Rename…'), findsNothing);
       expect(find.text('Share…'), findsNothing);
     });
 

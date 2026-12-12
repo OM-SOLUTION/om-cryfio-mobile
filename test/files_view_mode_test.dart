@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/features/files/application/files_providers.dart';
+import 'package:om_cryfio/features/files/presentation/sample_file_items.dart';
 import 'package:om_cryfio/app/app.dart';
 import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/ui/widgets/file_grid_tile.dart';
@@ -10,6 +12,7 @@ import 'package:om_cryfio/ui/widgets/pill_surface.dart';
 import 'package:om_cryfio/ui/widgets/search_field.dart';
 import 'package:om_cryfio/ui/widgets/view_mode_toggle.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
+import 'package:om_cryfio/ui/widgets/expanding_nav_bar.dart';
 
 void main() {
   // The scrolling text never stops, which would keep the screen from settling.
@@ -18,7 +21,10 @@ void main() {
   Future<void> openFiles(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authGateProvider.overrideWithValue(AuthGate.signedIn)],
+        overrides: [
+          authGateProvider.overrideWithValue(AuthGate.signedIn),
+          filesRepositoryProvider.overrideWithValue(SampleFilesRepository()),
+        ],
         child: const OmCryfioApp(),
       ),
     );
@@ -108,14 +114,14 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(ExpandingNavBar),
         matching: find.byIcon(Icons.settings_outlined),
       ),
     );
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byType(ExpandingNavBar),
         matching: find.byIcon(Icons.folder_outlined),
       ),
     );
