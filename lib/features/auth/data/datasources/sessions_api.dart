@@ -1,4 +1,6 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:om_cryfio/core/network/api_response.dart';
 
 final class ActiveSession {
   const ActiveSession({
@@ -9,6 +11,7 @@ final class ActiveSession {
     this.lastActivityAt,
     this.expiresAt,
   });
+
   final String sessionId;
   final bool isCurrent;
   final String? deviceName;
@@ -28,104 +31,76 @@ final class ActiveSession {
   }
 }
 
-final class SessionsApiException implements Exception {
-  const SessionsApiException(this.message);
-  final String message;
+final class SessionsApiException extends ApiException {
+  const SessionsApiException(
+    String message, {
+    super.statusCode,
+    super.code,
+    super.errors,
+    super.retryAfter,
+    super.cause,
+  }) : super(message: message);
+
+  factory SessionsApiException.from(ApiException error) =>
+      error is SessionsApiException
+      ? error
+      : SessionsApiException(
+          error.message,
+          statusCode: error.statusCode,
+          code: error.code,
+          errors: error.errors,
+          retryAfter: error.retryAfter,
+          cause: error.cause,
+        );
+
   @override
-  String toString() => 'SessionApiException: $message';
+  String toString() => 'SessionsApiException: $message';
 }
 
 final class SessionsApi {
   SessionsApi(this._dio);
 
   final Dio _dio;
+
   Future<List<ActiveSession>> listSessions() async {
-    try {
+    return _call(() async {
       final response = await _dio.get<dynamic>('/api/v1/account/sessions');
-      if (response.data is! Map) {
-        throw const SessionsApiException(
-          'Backend returned an invalid response.',
-        );
-      }
-      final body = Map<String, dynamic>.from(response.data as Map);
-      if (body['success'] != true) {
-        throw SessionsApiException(
-          body['message'] as String? ?? 'Could not list sessions.',
-        );
-      }
-      if (body['data'] is! List) {
-        throw const SessionsApiException(
-          'Backend response does not contain a session list.',
-        );
-      }
-      return (body['data'] as List)
-          .map((item) {
-            if (item is! Map) {
-              throw const SessionsApiException('Invalid session data.');
-            }
-            return ActiveSession.fromJson(Map<String, dynamic>.from(item));
-          })
+      return envelopeDataList(response)
+          .map(ActiveSession.fromJson)
           .toList(growable: false);
-    } on DioException catch (error) {
-      final body = error.response?.data;
-      if (body is Map && body['message'] is String) {
-        throw SessionsApiException(body['message'] as String);
-      }
-      throw SessionsApiException('Session request failed: ${error.message}');
-    }
+    });
   }
 
+  /// Signs another device out.
   Future<void> revokeSession(String sessionId) async {
     if (sessionId.isEmpty) {
       throw ArgumentError('Session ID cannot be empty.');
     }
-    try {
+    return _call(() async {
       final response = await _dio.delete<dynamic>(
         '/api/v1/account/sessions/${Uri.encodeComponent(sessionId)}',
       );
-      if (response.data is! Map) {
-        throw const SessionsApiException(
-          'Backend returned an invalid response.',
-        );
-      }
-      final body = Map<String, dynamic>.from(response.data as Map);
-      if (body['success'] != true) {
-        throw SessionsApiException(
-          body['message'] as String? ?? 'Could not revoke session.',
-        );
-      }
-    } on DioException catch (error) {
-      final body = error.response?.data;
-      if (body is Map && body['message'] is String) {
-        throw SessionsApiException(body['message'] as String);
-      }
-      throw SessionsApiException('Session request failed: ${error.message}');
-    }
+      envelopeOk(response);
+    });
   }
 
-  /// Requests revocation of the current backend session.
+  /// Requests revocation of the current backend session. This is logout.
   Future<void> logoutCurrentSession() async {
-    try {
+    return _call(() async {
       final response = await _dio.delete<dynamic>(
         '/api/v1/account/sessions/current',
       );
-      if (response.data is! Map) {
-        throw const SessionsApiException(
-          'Backend returned an invalid response.',
-        );
-      }
-      final body = Map<String, dynamic>.from(response.data as Map);
-      if (body['success'] != true) {
-        throw SessionsApiException(
-          body['message'] as String? ?? 'Could not log out.',
-        );
-      }
+      envelopeOk(response);
+    });
+  }
+
+  Future<T> _call<T>(Future<T> Function() request) async {
+    try {
+      return await request();
     } on DioException catch (error) {
-      final body = error.response?.data;
-      if (body is Map && body['message'] is String) {
-        throw SessionsApiException(body['message'] as String);
-      }
-      throw SessionsApiException('Logout request failed: ${error.message}');
+      throw SessionsApiException.from(apiExceptionFromDio(error));
+    } on ApiException catch (error) {
+      throw SessionsApiException.from(error);
     }
   }
 }

@@ -1,9 +1,10 @@
 import 'dart:async';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:om_cryfio/features/auth/application/login_flow.dart';
 import 'package:om_cryfio/features/auth/data/datasources/auth_api.dart';
-import 'package:om_cryfio/features/auth/data/services/token_storage.dart';
 import 'package:om_cryfio/features/auth/data/services/device_key_store.dart';
+import 'package:om_cryfio/features/auth/data/services/token_storage.dart';
 
 enum SessionPhase {
   uninitialized,
@@ -119,6 +120,7 @@ final class SessionService {
 
   String? _accessToken;
   bool _refreshBlocked = false;
+  SecretKey? _loginBackupKey;
 
   int _sessionVersion = 0;
   int _tokenVersion = 0;
@@ -242,6 +244,7 @@ final class SessionService {
       _sessionVersion++;
       _tokenVersion++;
       _accessToken = tokens.accessToken;
+      _loginBackupKey = tokens.backupKey;
       _publish(SessionPhase.authenticated);
     });
   }
@@ -382,6 +385,7 @@ final class SessionService {
     return _serialize(() async {
       _publish(SessionPhase.signingOut);
       _sessionVersion++;
+      _loginBackupKey = null;
       if (_accessToken == null && !_refreshBlocked) {
         try {
           final refreshToken = await _tokenStorage.readRefreshToken();
@@ -474,6 +478,14 @@ final class SessionService {
       refreshUrl: binding.refreshUrl,
       refreshToken: refreshToken,
     );
+  }
+
+  /// The backup key from the last login, once: a second call returns null.
+  /// Null too after an app restart, when the identity comes from storage.
+  SecretKey? takeLoginBackupKey() {
+    final key = _loginBackupKey;
+    _loginBackupKey = null;
+    return key;
   }
 
   /// Captures the current session and access token.
