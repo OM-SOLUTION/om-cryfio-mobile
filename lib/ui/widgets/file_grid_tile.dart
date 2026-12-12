@@ -1,14 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-
-import 'package:om_cryfio/ui/widgets/middle_ellipsis_text.dart';
 import 'package:om_cryfio/ui/file_activity.dart';
 import 'package:om_cryfio/ui/theme/file_type_colors.dart';
 import 'package:om_cryfio/ui/widgets/collaborator_avatars.dart';
 import 'package:om_cryfio/ui/widgets/dotted_divider.dart';
 import 'package:om_cryfio/ui/widgets/file_activity_text.dart';
 import 'package:om_cryfio/ui/widgets/file_list_tile.dart';
+import 'package:om_cryfio/ui/widgets/middle_ellipsis_text.dart';
 
 /// One file or folder in the grid layout. Every tile is a card with the same
 /// padding, in two parts like a list row:
@@ -232,8 +231,12 @@ class FileGridTile extends StatelessWidget {
                                 begin: Alignment.bottomCenter,
                                 end: Alignment.topCenter,
                                 colors: [
-                                  Colors.black.withValues(alpha: 0.45),
-                                  Colors.black.withValues(alpha: 0),
+                                  theme.colorScheme.surface.withValues(
+                                    alpha: 0.45,
+                                  ),
+                                  theme.colorScheme.surface.withValues(
+                                    alpha: 0,
+                                  ),
                                 ],
                               ),
                             ),
@@ -257,7 +260,6 @@ class FileGridTile extends StatelessWidget {
                                       MiddleEllipsisText(
                                         name,
                                         style: theme.textTheme.titleMedium
-                                            ?.copyWith(color: Colors.white),
                                       ),
                                       if (subtitle != null)
                                         Text(
@@ -265,7 +267,6 @@ class FileGridTile extends StatelessWidget {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: theme.textTheme.bodySmall
-                                              ?.copyWith(color: Colors.white70),
                                         ),
                                     ],
                                   ),
@@ -276,7 +277,7 @@ class FileGridTile extends StatelessWidget {
                                     data: theme.copyWith(
                                       iconButtonTheme: IconButtonThemeData(
                                         style: IconButton.styleFrom(
-                                          foregroundColor: Colors.white,
+                                          foregroundColor: theme.colorScheme.onSurface,
                                         ),
                                       ),
                                     ),

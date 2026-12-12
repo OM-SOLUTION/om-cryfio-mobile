@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 
 /// One choice in a [FabMenu].
@@ -15,43 +14,23 @@ class FabMenuAction {
   final VoidCallback onPressed;
 }
 
-/// A floating button that opens into a menu: the button turns into a cross and
-/// the choices rise from it, one above the other, as soft pills with an icon
-/// and a label, lined up with the button's right edge. A veil of the page's
-/// color covers everything else; tapping it, the cross, a choice or the back
-/// button closes the menu.
-///
-/// Use it as a `Scaffold`'s `floatingActionButton`. While it is open the
-/// button and choices are drawn in the app's overlay, over the whole screen,
-/// at the place the closed button had.
+/// A floating button that opens into a menu.
 class FabMenu extends StatefulWidget {
   const FabMenu({super.key, required this.actions, this.label = 'Add'});
 
   /// From the top one down to the one next to the button.
   final List<FabMenuAction> actions;
 
-  /// What the closed button is called (tooltip and screen readers).
+  /// What the closed button is called.
   final String label;
 
-  /// The button is a rounded square this big.
   static const buttonSize = 56.0;
   static const buttonRadius = 20.0;
-
-  /// A choice's height: its touch target.
   static const itemHeight = 56.0;
-
-  /// Between the choices, and between the lowest one and the button.
   static const gap = AppSpacing.sm;
-
-  /// Inside a choice: before the icon, and after the label.
   static const itemPaddingStart = 20.0;
   static const itemPaddingEnd = 24.0;
-
-  /// Between a choice's icon and its label.
   static const iconLabelGap = 12.0;
-
-  /// Choice labels stop growing at this text size: the pills have a fixed
-  /// height.
   static const maxLabelScale = 1.3;
 
   static const duration = Duration(milliseconds: 260);
@@ -62,13 +41,12 @@ class FabMenu extends StatefulWidget {
 
 class _FabMenuState extends State<FabMenu> with SingleTickerProviderStateMixin {
   final _portal = OverlayPortalController();
-  final _link = LayerLink();
+
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: FabMenu.duration,
   )..addStatusListener(_statusChanged);
 
-  // True from the tap that opens the menu until it is fully closed again.
   bool _open = false;
 
   void _statusChanged(AnimationStatus status) {
@@ -80,15 +58,20 @@ class _FabMenuState extends State<FabMenu> with SingleTickerProviderStateMixin {
 
   void _openMenu() {
     if (_open) return;
+
     _controller.duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : FabMenu.duration;
+
     setState(() => _open = true);
+
     _portal.show();
     _controller.forward();
   }
 
-  void _close() => _controller.reverse();
+  void _close() {
+    _controller.reverse();
+  }
 
   @override
   void dispose() {
@@ -98,37 +81,41 @@ class _FabMenuState extends State<FabMenu> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return OverlayPortal(
+    return OverlayPortal.overlayChildLayoutBuilder(
       controller: _portal,
       overlayChildBuilder: _buildOverlay,
-      // Back closes the menu first, instead of leaving the screen.
       child: PopScope(
         canPop: !_open,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) _close();
         },
-        child: CompositedTransformTarget(
-          link: _link,
-          // Kept in place while open, so the screen's layout does not change,
-          // but not drawn: the overlay draws the button then.
-          child: Visibility(
-            visible: !_open,
-            maintainState: true,
-            maintainSize: true,
-            maintainAnimation: true,
-            child: Tooltip(
-              message: widget.label,
-              child: _Button(onTap: _openMenu, turns: 0, label: widget.label),
-            ),
+        child: Visibility(
+          visible: !_open,
+          maintainState: true,
+          maintainSize: true,
+          maintainAnimation: true,
+          child: Tooltip(
+            message: widget.label,
+            child: _Button(onTap: _openMenu, turns: 0, label: widget.label),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildOverlay(BuildContext context) {
+  Widget _buildOverlay(
+    BuildContext context,
+    OverlayChildLayoutInfo layoutInfo,
+  ) {
     final scheme = Theme.of(context).colorScheme;
     final count = widget.actions.length;
+
+    // Calculate the bottom-right position of the original button
+    // relative to the overlay.
+    final anchor = MatrixUtils.transformPoint(
+      layoutInfo.childPaintTransform,
+      Offset(layoutInfo.childSize.width, layoutInfo.childSize.height),
+    );
 
     return AnimatedBuilder(
       animation: _controller,
@@ -151,11 +138,10 @@ class _FabMenuState extends State<FabMenu> with SingleTickerProviderStateMixin {
                 ),
               ),
             ),
-            CompositedTransformFollower(
-              link: _link,
-              showWhenUnlinked: false,
-              targetAnchor: Alignment.bottomRight,
-              followerAnchor: Alignment.bottomRight,
+
+            Positioned(
+              right: layoutInfo.overlaySize.width - anchor.dx,
+              bottom: layoutInfo.overlaySize.height - anchor.dy,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -174,6 +160,7 @@ class _FabMenuState extends State<FabMenu> with SingleTickerProviderStateMixin {
                     ),
                     const SizedBox(height: FabMenu.gap),
                   ],
+
                   _Button(
                     onTap: _close,
                     // The plus turns into a cross.
@@ -192,18 +179,19 @@ class _FabMenuState extends State<FabMenu> with SingleTickerProviderStateMixin {
     );
   }
 
-  // How far a choice has risen (0 to 1), [distance] places from the button:
-  // each starts a little after the one below it.
+  // How far a choice has risen (0 to 1).
   double _stagger(int distance) {
     final count = widget.actions.length;
     final step = count > 1 ? 0.4 / (count - 1) : 0.0;
     final start = distance * step;
+
     final value = ((_controller.value - start) / 0.6).clamp(0.0, 1.0);
+
     return Curves.easeOutCubic.transform(value);
   }
 }
 
-/// The round-cornered square button: a plus, turned by [turns].
+/// The round-cornered square button.
 class _Button extends StatelessWidget {
   const _Button({
     required this.onTap,
@@ -253,11 +241,11 @@ class _Button extends StatelessWidget {
       ),
     );
 
-    return tooltip == null ? button : Tooltip(message: tooltip, child: button);
+    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
 }
 
-/// A choice: a stadium in the soft primary container color, icon then label.
+/// A choice: a stadium with an icon and label.
 class _Pill extends StatelessWidget {
   const _Pill({required this.action, required this.onPressed});
 
@@ -309,7 +297,7 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// Fades a choice in while it rises into place and grows from the button's side.
+/// Fades a choice in while it rises into place.
 class _Rise extends StatelessWidget {
   const _Rise({required this.progress, required this.child});
 

@@ -219,8 +219,6 @@ abstract final class AppColors {
   }
 }
 
-
-
 /// The single place where the app's look is defined. Every value here is a
 /// placeholder until the visual direction is decided. Colors: see [AppColors].
 abstract final class AppTheme {
