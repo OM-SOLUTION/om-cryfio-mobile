@@ -11,6 +11,7 @@ import 'package:om_cryfio/features/files/presentation/file_action_menu.dart';
 import 'package:om_cryfio/ui/file_activity.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/coming_soon.dart';
+import 'package:om_cryfio/ui/widgets/fab_menu.dart';
 import 'package:om_cryfio/ui/widgets/file_grid_tile.dart';
 import 'package:om_cryfio/ui/widgets/file_list_tile.dart';
 import 'package:om_cryfio/ui/widgets/pill_surface.dart';
@@ -155,36 +156,6 @@ const _stripSolidUntil = 0.45;
 class FileBrowserScreen extends ConsumerWidget {
   const FileBrowserScreen({super.key});
 
-  void _showAddSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.upload_file_outlined),
-              title: const Text('Upload file'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                showComingSoon(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.create_new_folder_outlined),
-              title: const Text('New folder'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                showComingSoon(context);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(fileViewModeProvider);
@@ -241,10 +212,23 @@ class FileBrowserScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddSheet(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Add'),
+      // Lifted by the bottom bar's height: the screen runs under the bar.
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: FabMenu(
+          actions: [
+            FabMenuAction(
+              icon: Icons.upload_file_outlined,
+              label: 'Upload file',
+              onPressed: soon,
+            ),
+            FabMenuAction(
+              icon: Icons.create_new_folder_outlined,
+              label: 'New folder',
+              onPressed: soon,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -258,9 +242,9 @@ class _ListBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.only(
+      padding: EdgeInsets.only(
         top: _stripHeight,
-        bottom: _bottomClearance,
+        bottom: _bottomClearance + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
         for (final item in _items)
@@ -346,6 +330,8 @@ class _GridBody extends ConsumerWidget {
           );
         }
 
+        final end = _bottomClearance + MediaQuery.paddingOf(context).bottom;
+
         return CustomScrollView(
           slivers: [
             if (folders.isNotEmpty)
@@ -359,7 +345,7 @@ class _GridBody extends ConsumerWidget {
                   gap,
                   folders.isEmpty ? _stripHeight : gap,
                   gap,
-                  _bottomClearance,
+                  end,
                 ),
                 sliver: grid(files, tileHeight),
               ),
