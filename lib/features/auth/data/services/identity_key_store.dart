@@ -5,11 +5,15 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:om_cryfio/core/crypto/identity_crypto.dart';
 
 /// Keeps the unlocked X25519 identity key between app starts, so files can be decrypted after a restored session without asking for the password.
-
+///
+/// The key is saved with the id of its account, and is only given back for
+/// that account.
 abstract interface class IdentityKeyStore {
-  Future<void> saveIdentity(IdentityKeyPair identity);
+  Future<void> saveIdentity(String accountId, IdentityKeyPair identity);
 
-  Future<IdentityKeyPair?> readIdentity();
+  /// The key saved for [accountId], or null when there is none or the saved
+  /// key belongs to another account.
+  Future<IdentityKeyPair?> readIdentity(String accountId);
 
   Future<void> deleteIdentity();
 }
@@ -23,10 +27,11 @@ final class SecureIdentityKeyStore implements IdentityKeyStore {
   final FlutterSecureStorage _storage;
 
   @override
-  Future<void> saveIdentity(IdentityKeyPair identity) {
+  Future<void> saveIdentity(String accountId, IdentityKeyPair identity) {
     return _storage.write(
       key: _identityKey,
       value: jsonEncode({
+        'accountId': accountId,
         'privateKey': base64UrlEncode(identity.privateKey),
         'publicKey': base64UrlEncode(identity.publicKey),
       }),
@@ -34,13 +39,17 @@ final class SecureIdentityKeyStore implements IdentityKeyStore {
   }
 
   @override
-  Future<IdentityKeyPair?> readIdentity() async {
+  Future<IdentityKeyPair?> readIdentity(String accountId) async {
     final value = await _storage.read(key: _identityKey);
     if (value == null || value.isEmpty) {
       return null;
     }
     try {
       final json = Map<String, dynamic>.from(jsonDecode(value) as Map);
+      // A key saved before accounts were recorded, or for someone else.
+      if (json['accountId'] != accountId) {
+        return null;
+      }
       final identity = IdentityKeyPair(
         privateKey: decodeBase64Url(json['privateKey']),
         publicKey: decodeBase64Url(json['publicKey']),
@@ -64,10 +73,13 @@ final class SecureIdentityKeyStore implements IdentityKeyStore {
 }
 
 final class MemoryIdentityKeyStore implements IdentityKeyStore {
+  String? _accountId;
   IdentityKeyPair? _identity;
 
   @override
-  Future<void> saveIdentity(IdentityKeyPair identity) async {
+  Future<void> saveIdentity(String accountId, IdentityKeyPair identity) async {
+    _identity?.destroy();
+    _accountId = accountId;
     _identity = IdentityKeyPair(
       privateKey: Uint8List.fromList(identity.privateKey),
       publicKey: Uint8List.fromList(identity.publicKey),
@@ -75,9 +87,9 @@ final class MemoryIdentityKeyStore implements IdentityKeyStore {
   }
 
   @override
-  Future<IdentityKeyPair?> readIdentity() async {
+  Future<IdentityKeyPair?> readIdentity(String accountId) async {
     final identity = _identity;
-    if (identity == null) {
+    if (identity == null || _accountId != accountId) {
       return null;
     }
     return IdentityKeyPair(
@@ -90,5 +102,6 @@ final class MemoryIdentityKeyStore implements IdentityKeyStore {
   Future<void> deleteIdentity() async {
     _identity?.destroy();
     _identity = null;
+    _accountId = null;
   }
 }
