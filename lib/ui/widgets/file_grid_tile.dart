@@ -1,14 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-
-import 'package:om_cryfio/ui/widgets/middle_ellipsis_text.dart';
 import 'package:om_cryfio/ui/file_activity.dart';
 import 'package:om_cryfio/ui/theme/file_type_colors.dart';
 import 'package:om_cryfio/ui/widgets/collaborator_avatars.dart';
 import 'package:om_cryfio/ui/widgets/dotted_divider.dart';
 import 'package:om_cryfio/ui/widgets/file_activity_text.dart';
 import 'package:om_cryfio/ui/widgets/file_list_tile.dart';
+import 'package:om_cryfio/ui/widgets/middle_ellipsis_text.dart';
 
 /// One file or folder in the grid layout. Every tile is a card with the same
 /// padding, in two parts like a list row:
@@ -36,8 +35,8 @@ class FileGridTile extends StatelessWidget {
   final String name;
   final FileKind kind;
 
-  /// A folder's file count, written on its cover. For a file it is only read
-  /// out to screen readers, not shown.
+  /// A file's size or a folder's file count, written under the name on the
+  /// picture, before the last action.
   final String? details;
   final FileActivity? activity;
   final List<Collaborator> collaborators;
@@ -47,8 +46,8 @@ class FileGridTile extends StatelessWidget {
   /// open there. Screen readers get the same thing as a "Show actions" action.
   final ValueChanged<Offset>? onLongPress;
 
-  /// The ⋮ button at the end of a file's name, which opens its actions. A folder
-  /// has none: it has no room under its cover, and it opens its menu when held.
+  /// The ⋮ button at the end of the name, drawn white on the picture, which
+  /// opens the item's actions. Folders and files both have it.
   final Widget? menu;
 
   /// Space between a card's edge and its content. A grid needs it to work out
@@ -232,8 +231,12 @@ class FileGridTile extends StatelessWidget {
                                 begin: Alignment.bottomCenter,
                                 end: Alignment.topCenter,
                                 colors: [
-                                  Colors.black.withValues(alpha: 0.45),
-                                  Colors.black.withValues(alpha: 0),
+                                  theme.colorScheme.surface.withValues(
+                                    alpha: 0.45,
+                                  ),
+                                  theme.colorScheme.surface.withValues(
+                                    alpha: 0,
+                                  ),
                                 ],
                               ),
                             ),
@@ -257,7 +260,6 @@ class FileGridTile extends StatelessWidget {
                                       MiddleEllipsisText(
                                         name,
                                         style: theme.textTheme.titleMedium
-                                            ?.copyWith(color: Colors.white),
                                       ),
                                       if (subtitle != null)
                                         Text(
@@ -265,7 +267,6 @@ class FileGridTile extends StatelessWidget {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: theme.textTheme.bodySmall
-                                              ?.copyWith(color: Colors.white70),
                                         ),
                                     ],
                                   ),
@@ -276,7 +277,7 @@ class FileGridTile extends StatelessWidget {
                                     data: theme.copyWith(
                                       iconButtonTheme: IconButtonThemeData(
                                         style: IconButton.styleFrom(
-                                          foregroundColor: Colors.white,
+                                          foregroundColor: theme.colorScheme.onSurface,
                                         ),
                                       ),
                                     ),

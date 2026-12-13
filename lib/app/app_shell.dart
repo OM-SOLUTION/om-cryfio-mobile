@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:om_cryfio/features/notifications/application/notifications_providers.dart';
+import 'package:om_cryfio/ui/widgets/expanding_nav_bar.dart';
 
 /// The logged-in frame: the active tab above a bottom navigation bar.
 class AppShell extends ConsumerWidget {
@@ -16,41 +17,43 @@ class AppShell extends ConsumerWidget {
     final unread = ref.watch(unreadNotificationCountProvider);
 
     return Scaffold(
+      // The screens run under the bar, which fades into them; each keeps
+      // the bottom padding it is given (the bar's height) at the end of its
+      // content, and a button that floats at the bottom sits above it.
+      extendBody: true,
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
+      // Only the open tab shows its name; the others are icons.
+      bottomNavigationBar: ExpandingNavBar(
         selectedIndex: navigationShell.currentIndex,
         // Tapping the active tab returns it to its first screen.
-        onDestinationSelected: (index) => navigationShell.goBranch(
+        onSelected: (index) => navigationShell.goBranch(
           index,
           initialLocation: index == navigationShell.currentIndex,
         ),
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.folder_outlined),
-            selectedIcon: Icon(Icons.folder),
+        items: [
+          const NavBarItem(
+            icon: Icons.folder_outlined,
+            selectedIcon: Icons.folder,
             label: 'Files',
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.people_outline),
-            selectedIcon: Icon(Icons.people),
+          const NavBarItem(
+            icon: Icons.people_outline,
+            selectedIcon: Icons.people,
             label: 'Shared',
           ),
-          NavigationDestination(
-            icon: _withBadge(const Icon(Icons.notifications_outlined), unread),
-            selectedIcon: _withBadge(const Icon(Icons.notifications), unread),
+          NavBarItem(
+            icon: Icons.notifications_outlined,
+            selectedIcon: Icons.notifications,
             label: 'Notifications',
+            badgeCount: unread,
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
+          const NavBarItem(
+            icon: Icons.settings_outlined,
+            selectedIcon: Icons.settings,
             label: 'Settings',
           ),
         ],
       ),
     );
   }
-
-  static Widget _withBadge(Widget icon, int count) => count == 0
-      ? icon
-      : Badge(label: Text(count > 99 ? '99+' : '$count'), child: icon);
 }
