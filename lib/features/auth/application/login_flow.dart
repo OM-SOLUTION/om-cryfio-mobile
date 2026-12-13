@@ -6,17 +6,20 @@ import 'package:om_cryfio/core/crypto/device_proofs.dart';
 import 'package:om_cryfio/core/crypto/password_derivation.dart';
 import 'package:om_cryfio/features/auth/data/datasources/auth_api.dart';
 import 'package:om_cryfio/features/auth/data/services/srp_verifier_generator.dart';
+import 'package:cryptography/cryptography.dart';
 
 final class LoginTokens {
   const LoginTokens({
     required this.accessToken,
     required this.refreshToken,
     this.deviceKey,
+    this.backupKey
   });
 
   final String accessToken;
   final String refreshToken;
   final DeviceKey? deviceKey;
+  final SecretKey? backupKey;
 }
 
 final class LoginFlowException implements Exception {
@@ -121,6 +124,7 @@ final class LoginFlow {
       accessToken: result.accessToken,
       refreshToken: result.refreshToken,
       deviceKey: deviceKey,
+      backupKey: keys.backupKey
     );
   }
 }
