@@ -221,7 +221,33 @@ void main() {
     expect(fixture.refreshCount, 2);
   });
 
-  test('does not refresh or retry a POST after 401', () async {
+  test('refreshes after 401 and retries a POST once', () async {
+    final adapter = FakeProtectedAdapter((request) async {
+      if (request.authorization == 'Bearer access-2') {
+        return fakeResponse(201);
+      }
+      return fakeResponse(401);
+    });
+
+    final fixture = SessionFixture(adapter);
+    addTearDown(fixture.close);
+
+    await fixture.startSession();
+
+    final response = await fixture.protectedDio.post<dynamic>(
+      '/api/v1/folders',
+      data: {'name': 'Documents'},
+    );
+
+    expect(response.statusCode, 201);
+    expect(adapter.requests.map((r) => '${r.method} ${r.authorization}'), [
+      'POST Bearer access-1',
+      'POST Bearer access-2',
+    ]);
+    expect(fixture.refreshCount, 2);
+  });
+
+  test('does not retry a request whose body is a stream', () async {
     final adapter = FakeProtectedAdapter((request) async => fakeResponse(401));
 
     final fixture = SessionFixture(adapter);
@@ -232,11 +258,12 @@ void main() {
     await expectLater(
       fixture.protectedDio.post<dynamic>(
         '/api/v1/folders',
-        data: {'name': 'Documents'},
+        data: Stream<List<int>>.value([1, 2, 3]),
+        options: Options(headers: {Headers.contentLengthHeader: 3}),
       ),
       throwsA(
         isA<DioException>().having(
-          (error) => error.response?.statusCode,
+              (error) => error.response?.statusCode,
           'statusCode',
           401,
         ),
@@ -244,10 +271,6 @@ void main() {
     );
 
     expect(adapter.requests, hasLength(1));
-    expect(adapter.requests.single.method, 'POST');
-    expect(adapter.requests.single.authorization, 'Bearer access-1');
-
-    // Only the refresh that established the session occurred.
     expect(fixture.refreshCount, 1);
   });
 
