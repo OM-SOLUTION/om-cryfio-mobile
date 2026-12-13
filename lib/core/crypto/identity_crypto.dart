@@ -82,18 +82,14 @@ final class EncryptedIdentityBackup {
 
     final backup = EncryptedIdentityBackup(
       version: json['version'] as int,
-      publicKey: Uint8List.fromList(
-        base64Url.decode(json['publicKey'] as String),
-      ),
-      salt: Uint8List.fromList(base64Url.decode(kdf['salt'] as String)),
+      publicKey: decodeBase64Url(json['publicKey'] as String),
+      salt: decodeBase64Url(kdf['salt'] as String),
       memoryKiB: kdf['memoryKiB'] as int,
       iterations: kdf['iterations'] as int,
       parallelism: kdf['parallelism'] as int,
-      nonce: Uint8List.fromList(base64Url.decode(cipher['nonce'] as String)),
-      ciphertext: Uint8List.fromList(
-        base64Url.decode(cipher['ciphertext'] as String),
-      ),
-      mac: Uint8List.fromList(base64Url.decode(cipher['tag'] as String)),
+      nonce: decodeBase64Url(cipher['nonce'] as String),
+      ciphertext: decodeBase64Url(cipher['ciphertext'] as String),
+      mac: decodeBase64Url(cipher['tag'] as String),
     );
 
     if (backup.version != 1 ||
@@ -111,8 +107,16 @@ final class EncryptedIdentityBackup {
   }
 }
 
+Uint8List decodeBase64Url(Object? value) {
+  if (value is! String) {
+    throw const FormatException('Expected a base64url string.');
+  }
+  return Uint8List.fromList(base64Url.decode(base64Url.normalize(value)));
+}
+
 final class PreparedIdentityBackup {
   const PreparedIdentityBackup({required this.backup, required this.srpInput});
+
   final EncryptedIdentityBackup backup;
   final SecretKey srpInput;
 }
@@ -210,12 +214,23 @@ final class IdentityCrypto {
       parallelism: backup.parallelism,
     );
 
+    return decryptPrivateKeyBackupWithKey(
+      backupKey: kek,
+      accountId: accountId,
+      backup: backup,
+    );
+  }
+
+  Future<IdentityKeyPair> decryptPrivateKeyBackupWithKey({
+    required SecretKey backupKey,
+    required String accountId,
+    required EncryptedIdentityBackup backup
+  }) async {
     final cleartext = await _aesGcm.decrypt(
       SecretBox(backup.ciphertext, nonce: backup.nonce, mac: Mac(backup.mac)),
-      secretKey: kek,
+      secretKey: backupKey,
       aad: _backupAad(accountId),
     );
-
     final bytes = Uint8List.fromList(cleartext);
 
     try {

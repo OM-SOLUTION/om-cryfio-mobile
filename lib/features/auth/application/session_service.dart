@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:om_cryfio/features/auth/application/login_flow.dart';
 import 'package:om_cryfio/features/auth/data/datasources/auth_api.dart';
+import 'package:om_cryfio/features/auth/data/services/device_key_store.dart';
 import 'package:om_cryfio/features/auth/data/services/token_storage.dart';
 
 enum SessionPhase {
@@ -28,6 +30,7 @@ enum SessionIssue {
 
 final class SessionState {
   const SessionState({required this.phase, this.issue, this.logoutResult});
+
   final SessionPhase phase;
   final SessionIssue? issue;
   final LogoutResult? logoutResult;
@@ -60,12 +63,14 @@ final class LogoutResult {
 
 final class RefreshRejectedException implements Exception {
   const RefreshRejectedException();
+
   @override
   String toString() => 'Refresh token was rejected. Please log in again.';
 }
 
 final class RefreshBlockedException implements Exception {
   const RefreshBlockedException();
+
   @override
   String toString() => 'Refresh is blocked. Please log in again.';
 }
@@ -76,17 +81,21 @@ final class SessionChangedException implements Exception {
   @override
   String toString() => 'The session changed while the request was running.';
 }
+
 final class NetworkUnavailableException implements Exception {
   const NetworkUnavailableException();
+
   @override
   String toString() => 'No network connection. Please retry when online.';
 }
+
 final class SessionSnapshot {
   const SessionSnapshot({
     required this.sessionVersion,
     required this.tokenVersion,
     required this.accessToken,
   });
+
   final int sessionVersion;
   final int tokenVersion;
   final String accessToken;
@@ -94,32 +103,39 @@ final class SessionSnapshot {
 
 final class SessionService {
   SessionService(
-      this._loginFlow,
-      this._tokenStorage,
-      this._authApi,
-      {Future<bool> Function()? isNetworkAvailable}
-  ) : _isNetworkAvailable = isNetworkAvailable ?? _assumeNetworkAvailable;
+    this._loginFlow,
+    this._tokenStorage,
+    this._authApi, {
+    Future<bool> Function()? isNetworkAvailable,
+    this._deviceBinding,
+  }) : _isNetworkAvailable = isNetworkAvailable ?? _assumeNetworkAvailable;
 
   final LoginFlow _loginFlow;
   final RefreshTokenStore _tokenStorage;
   final AuthApi _authApi;
   final Future<bool> Function() _isNetworkAvailable;
+
   static Future<bool> _assumeNetworkAvailable() async => true;
+  final DeviceBinding? _deviceBinding;
 
   String? _accessToken;
   bool _refreshBlocked = false;
+  SecretKey? _loginBackupKey;
 
   int _sessionVersion = 0;
   int _tokenVersion = 0;
 
   Future<void>? _refreshInFlight;
+
   // Serializes login, refresh, and logout in this service instance.
   Future<void> _operationTail = Future<void>.value();
   final _stateChanges = StreamController<SessionState>.broadcast(sync: true);
   SessionState _state = const SessionState(phase: SessionPhase.uninitialized);
 
   String? get accessToken => _accessToken;
+
   SessionState get state => _state;
+
   Stream<SessionState> watchState() {
     return Stream<SessionState>.multi((controller) {
       final subscription = _stateChanges.stream.listen(
@@ -203,6 +219,15 @@ final class SessionService {
       }
 
       try {
+        final binding = _deviceBinding;
+        if (binding != null) {
+          final deviceKey = tokens.deviceKey;
+          if (deviceKey == null) {
+            throw StateError('The login returned no device key.');
+          }
+          // Saved first: a refresh token without its device key is useless.
+          await binding.store.saveDeviceKey(deviceKey);
+        }
         await _tokenStorage.saveRefreshToken(tokens.refreshToken);
         await _tokenStorage.clearRefreshPending();
       } catch (_) {
@@ -219,6 +244,7 @@ final class SessionService {
       _sessionVersion++;
       _tokenVersion++;
       _accessToken = tokens.accessToken;
+      _loginBackupKey = tokens.backupKey;
       _publish(SessionPhase.authenticated);
     });
   }
@@ -282,16 +308,17 @@ final class SessionService {
       throw StateError('No stored refresh token. Please log in.');
     }
     bool networkAvailable;
-    try{
+    try {
       networkAvailable = await _isNetworkAvailable();
-    }catch(_){
+    } catch (_) {
       _accessToken = null;
       throw const NetworkUnavailableException();
     }
-    if(!networkAvailable){
+    if (!networkAvailable) {
       _accessToken = null;
       throw const NetworkUnavailableException();
     }
+    final deviceRefreshProof = await _signRefreshProof(refreshToken);
     try {
       await _tokenStorage.markRefreshPending();
     } catch (_) {
@@ -301,7 +328,10 @@ final class SessionService {
     }
 
     try {
-      final tokens = await _authApi.refreshTokens(refreshToken: refreshToken);
+      final tokens = await _authApi.refreshTokens(
+        refreshToken: refreshToken,
+        deviceRefreshProof: deviceRefreshProof,
+      );
       if (tokens.accessToken.isEmpty || tokens.refreshToken.isEmpty) {
         throw StateError('The backend returned an empty token.');
       }
@@ -355,6 +385,7 @@ final class SessionService {
     return _serialize(() async {
       _publish(SessionPhase.signingOut);
       _sessionVersion++;
+      _loginBackupKey = null;
       if (_accessToken == null && !_refreshBlocked) {
         try {
           final refreshToken = await _tokenStorage.readRefreshToken();
@@ -391,6 +422,11 @@ final class SessionService {
       } catch (_) {
         // The result below tells the caller that deletion failed.
       }
+      try {
+        await _deviceBinding?.store.deleteDeviceKey();
+      } catch (_) {
+        // Without its refresh token the device key can no longer be used.
+      }
       if (localTokenDeleted) {
         try {
           await _tokenStorage.clearRefreshPending();
@@ -423,6 +459,33 @@ final class SessionService {
       }
       return result;
     });
+  }
+
+  Future<String?> _signRefreshProof(String refreshToken) async {
+    final binding = _deviceBinding;
+    if (binding == null) {
+      return null;
+    }
+    final deviceKey = await binding.store.readDeviceKey();
+
+    if (deviceKey == null) {
+      _accessToken = null;
+      _refreshBlocked = true;
+      throw const RefreshRejectedException();
+    }
+    return binding.proofs.refreshProof(
+      deviceKey: deviceKey,
+      refreshUrl: binding.refreshUrl,
+      refreshToken: refreshToken,
+    );
+  }
+
+  /// The backup key from the last login, once: a second call returns null.
+  /// Null too after an app restart, when the identity comes from storage.
+  SecretKey? takeLoginBackupKey() {
+    final key = _loginBackupKey;
+    _loginBackupKey = null;
+    return key;
   }
 
   /// Captures the current session and access token.

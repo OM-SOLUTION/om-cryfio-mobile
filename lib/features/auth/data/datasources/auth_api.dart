@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:om_cryfio/core/network/api_response.dart';
 
 final class SrpLoginChallenge {
   const SrpLoginChallenge({
@@ -10,6 +11,7 @@ final class SrpLoginChallenge {
     required this.passwordKdfOutputBytes,
     required this.serverPublicValue,
   });
+
   final String challengeId;
   final String passwordKdfSalt;
   final int passwordKdfMemoryKiB;
@@ -25,16 +27,33 @@ final class SrpLoginResult {
     required this.accessToken,
     required this.refreshToken,
   });
+
   final String serverProof;
   final String accessToken;
   final String refreshToken;
 }
 
-final class AuthApiException implements Exception {
-  const AuthApiException(this.message, {this.statusCode});
+final class AuthApiException extends ApiException {
+  const AuthApiException(
+    String message, {
+    super.statusCode,
+    super.code,
+    super.errors,
+    super.retryAfter,
+    super.cause,
+  }) : super(message: message);
 
-  final String message;
-  final int? statusCode;
+  factory AuthApiException.from(ApiException error) => error is AuthApiException
+      ? error
+      : AuthApiException(
+          error.message,
+          statusCode: error.statusCode,
+          code: error.code,
+          errors: error.errors,
+          retryAfter: error.retryAfter,
+          cause: error.cause,
+        );
+
   @override
   String toString() => 'AuthApiException: $message';
 }
@@ -44,13 +63,16 @@ final class RefreshedTokens {
     required this.accessToken,
     required this.refreshToken,
   });
+
   final String accessToken;
   final String refreshToken;
 }
 
 final class AuthApi {
   AuthApi(this._dio);
+
   final Dio _dio;
+
   Future<SrpLoginChallenge> startSrpLogin({
     required String email,
     required String clientPublicValue,
@@ -79,6 +101,8 @@ final class AuthApi {
     required String challengeId,
     required String clientProof,
     required String deviceName,
+    String? devicePublicJwk,
+    String? deviceLoginProof,
   }) async {
     try {
       final response = await _dio.post<dynamic>(
@@ -87,6 +111,8 @@ final class AuthApi {
           'challengeId': challengeId,
           'clientProof': clientProof,
           'deviceName': deviceName,
+          'devicePublicJwk': ?devicePublicJwk,
+          'deviceLoginProof': ?deviceLoginProof,
         },
       );
       final data = _successData(response);
@@ -100,11 +126,17 @@ final class AuthApi {
     }
   }
 
-  Future<RefreshedTokens> refreshTokens({required String refreshToken}) async {
+  Future<RefreshedTokens> refreshTokens({
+    required String refreshToken,
+    String? deviceRefreshProof,
+  }) async {
     try {
       final response = await _dio.post<dynamic>(
         '/api/v1/auth/refresh',
-        data: {'refreshToken': refreshToken},
+        data: {
+          'refreshToken': refreshToken,
+          'deviceRefreshProof': ?deviceRefreshProof,
+        },
       );
       final data = _successData(response);
       return RefreshedTokens(
@@ -117,37 +149,13 @@ final class AuthApi {
   }
 
   Map<String, dynamic> _successData(Response<dynamic> response) {
-    if (response.data is! Map) {
-      throw const AuthApiException('Backend returned an invalid response.');
+    try {
+      return envelopeDataMap(response);
+    } on ApiException catch (error) {
+      throw AuthApiException.from(error);
     }
-    final body = Map<String, dynamic>.from(response.data as Map);
-    if (body['success'] != true) {
-      throw AuthApiException(
-        body['message'] as String? ?? 'Authentication was rejected.',
-      );
-    }
-    if (body['data'] is! Map) {
-      throw const AuthApiException(
-        'Backend response does not contain authentication data.',
-      );
-    }
-
-    return Map<String, dynamic>.from(body['data'] as Map);
   }
 
-  AuthApiException _dioError(DioException error) {
-    final body = error.response?.data;
-    final statusCode = error.response?.statusCode;
-
-    if (body is Map && body['message'] is String) {
-      return AuthApiException(
-        body['message'] as String,
-        statusCode: statusCode,
-      );
-    }
-    return AuthApiException(
-      'Authentication request failed: ${error.message}',
-      statusCode: statusCode,
-    );
-  }
+  AuthApiException _dioError(DioException error) =>
+      AuthApiException.from(apiExceptionFromDio(error));
 }
