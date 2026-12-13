@@ -164,7 +164,7 @@ void main() {
 
     await restarted.clear();
     expect(restarted.identity, isNull);
-    expect(await store.readIdentity(), isNull);
+    expect(await store.readIdentity(_accountId), isNull);
   });
 
   test('a wrong backup key does not unlock or save anything', () async {
@@ -181,6 +181,6 @@ void main() {
       throwsA(isA<IdentityException>()),
     );
     expect(service.identity, isNull);
-    expect(await store.readIdentity(), isNull);
+    expect(await store.readIdentity(_accountId), isNull);
   });
 }
