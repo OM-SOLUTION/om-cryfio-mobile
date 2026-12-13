@@ -112,7 +112,7 @@ final class MovedResource {
 
   factory MovedResource.fromJson(Map<String, dynamic> json) => MovedResource(
     id: json['id'] as String,
-    parentFolderId: json['jsonFolderId'] as String?,
+    parentFolderId: json['parentFolderId'] as String?,
     updatedAt: DateTime.parse(json['updatedAt'] as String),
   );
   final String id;
