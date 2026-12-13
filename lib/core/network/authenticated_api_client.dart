@@ -83,14 +83,10 @@ Dio createAuthenticatedApiClient({
       onError: (error, handler) async {
         final sessionService = session;
         final request = error.requestOptions;
-        final method = request.method.toUpperCase();
-        final isReadRequest = method == 'GET' || method == 'HEAD';
-
         if (sessionService == null ||
             error.response?.statusCode != 401 ||
             request.extra[_retriedKey] == true ||
-            !isReadRequest ||
-            request.data != null ||
+            request.data is Stream ||
             request.cancelToken?.isCancelled == true) {
           handler.next(error);
           return;
