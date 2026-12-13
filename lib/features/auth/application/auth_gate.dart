@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:om_cryfio/features/auth/application/session_providers.dart';
 import 'package:om_cryfio/features/auth/application/session_service.dart';
+import 'package:om_cryfio/features/auth/application/identity_providers.dart';
 
 /// What the app should show, worked out from the session phase.
 enum AuthGate {
@@ -36,6 +37,7 @@ AuthGate authGateFor(SessionPhase phase) {
 
 /// The router listens to this. Tests can override it to skip the sign-in.
 final authGateProvider = Provider<AuthGate>((ref) {
+  ref.listen(identityProvider, (_,_){});
   final state = ref.watch(sessionStateProvider).value;
   return authGateFor(state?.phase ?? SessionPhase.uninitialized);
 });

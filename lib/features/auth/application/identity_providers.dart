@@ -16,8 +16,8 @@ final identityKeyStoreProvider = Provider<IdentityKeyStore>((ref) {
 });
 final identityServiceProvider = Provider<IdentityService>((ref) {
   return IdentityService(
-      accountApi: ref.watch(accountApiProvider),
-      store: ref.watch(identityKeyStoreProvider)
+    accountApi: ref.watch(accountApiProvider),
+    store: ref.watch(identityKeyStoreProvider),
   );
 });
 
@@ -35,16 +35,14 @@ final identityProvider = FutureProvider<IdentityKeyPair?>((ref) async {
           phase == SessionPhase.refreshing;
     }),
   );
-  if(!signedIn){
+  if (!signedIn) {
     return null;
   }
   final identity = ref.read(identityServiceProvider);
   final backupKey = ref.read(sessionServiceProvider).takeLoginBackupKey();
-  if(backupKey != null){
+  if (backupKey != null) {
     return identity.unlockAfterLogin(backupKey);
   }
   return identity.restore();
   // No automatic retry: the login's backup key can only be taken once.
-
-},retry: ((retryCount, error) => null));
-
+}, retry: ((retryCount, error) => null));

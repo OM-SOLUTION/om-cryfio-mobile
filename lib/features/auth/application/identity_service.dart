@@ -32,12 +32,13 @@ final class IdentityService {
   /// Holds the signed-in user's X25519 identity key, which unwraps file keys.
   IdentityKeyPair? get identity => _identity;
 
-  /// The profile loaded by [unlockAfterLogin], or null after a restore.
+  /// The profile loaded by [unlockAfterLogin] or [restore].
   AccountInfo? get account => _account;
 
   /// Right after a login: downloads the backup, decrypts it with the login's
   /// [backupKey], checks it against the public key, and saves it.
   Future<IdentityKeyPair> unlockAfterLogin(SecretKey backupKey) async {
+    await clear();
     final account = await _accountApi.getProfile();
     final material = await _accountApi.getEncryptionMaterial();
     final IdentityKeyPair identity;
@@ -59,19 +60,26 @@ final class IdentityService {
         'The identity key does not match the account.',
       );
     }
-    await _store.saveIdentity(identity);
+    await _store.saveIdentity(account.accountId,identity);
     _replace(identity);
     _account = account;
     return identity;
   }
 
-  /// After an app restart: loads the key saved by [unlockAfterLogin]. Null
-  /// means the user must log in again to unlock their files.
+  /// After an app restart: loads the key that [unlockAfterLogin] saved for
+  /// the signed-in account. It asks the server who is signed in, so it needs
+  /// the network. Null means the user must log in again to unlock their
+  /// files.
   Future<IdentityKeyPair?> restore() async {
-    final identity = await _store.readIdentity();
-    if (identity != null) {
-      _replace(identity);
+    final account = await _accountApi.getProfile();
+    final identity = await _store.readIdentity(account.accountId);
+    if (identity == null) {
+      // Nothing saved for this account: drop whatever else is stored.
+      await clear();
+      return null;
     }
+    _replace(identity);
+    _account = account;
     return identity;
   }
 

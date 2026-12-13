@@ -9,7 +9,7 @@ final class AccountInfo {
   const AccountInfo({
     required this.accountId,
     required this.email,
-    required this.firstNama,
+    required this.firstName,
     required this.lastName,
     required this.quotaBytes,
     this.username,
@@ -20,7 +20,7 @@ final class AccountInfo {
     return AccountInfo(
       accountId: json['accountId'] as String,
       email: json['email'] as String,
-      firstNama: json['firstName'] as String,
+      firstName: json['firstName'] as String,
       lastName: json['lastName'] as String,
       username: username == null || username.isEmpty ? null : username,
       quotaBytes: (json['quotaBytes'] as num).toInt(),
@@ -29,7 +29,7 @@ final class AccountInfo {
 
   final String accountId;
   final String email;
-  final String firstNama;
+  final String firstName;
   final String lastName;
   final String? username;
   final int quotaBytes;
