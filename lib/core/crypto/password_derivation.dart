@@ -17,11 +17,11 @@ final class PasswordDerivation {
     required int iterations,
     required int parallelism,
   }) async {
-    if (salt.length != 16) {
+    if (salt.length < 16) {
       throw ArgumentError.value(
         salt.length,
         'salt',
-        'The current identity backup format requires a 16-byte salt.',
+        'The password KDF salt must be at least 16 bytes.',
       );
     }
 
