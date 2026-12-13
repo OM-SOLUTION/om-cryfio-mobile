@@ -30,7 +30,9 @@ final class RegistrationFlow {
   }) {
     return _api.verifyEmail(accountId: accountId, code: code);
   }
-
+  Future<void> resendVerificationCode({required String accountId}){
+    return _api.resendVerificationCode(accountId: accountId);
+  }
   Future<CompletedRegistration> completeRegistration({
     required VerifiedRegistration verified,
     required String password,

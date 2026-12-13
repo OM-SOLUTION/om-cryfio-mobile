@@ -78,8 +78,8 @@ List<Map<String, dynamic>> envelopeDataList(Response<dynamic> response) {
   }).toList();
 }
 
-String? envelopOk(Response<dynamic> response) =>
-    _sucessBody(response)['data'] as String?;
+String? envelopeOk(Response<dynamic> response) =>
+    _sucessBody(response)['code'] as String?;
 
 ApiException apiExceptionFromDio(DioException error) {
   final response = error.response;
