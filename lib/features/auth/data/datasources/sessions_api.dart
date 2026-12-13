@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:om_cryfio/core/network/api_response.dart';
 
 final class ActiveSession {
