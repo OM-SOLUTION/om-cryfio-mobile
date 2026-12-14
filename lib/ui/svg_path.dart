@@ -5,7 +5,7 @@ final _letter = RegExp('[A-Za-z]');
 
 /// Parses SVG path data into a [Path].
 ///
-/// Supports M, L, H, V, C, S and Z, in both absolute (upper case) and relative
+/// Supports M, L, H, V, C, S, A and Z, in both absolute (upper case) and relative
 /// (lower case) form, which is what design tools export for simple shapes.
 /// Any other command throws a [FormatException].
 Path parseSvgPath(String data) {
@@ -76,6 +76,20 @@ Path parseSvgPath(String data) {
         y = originY + next();
         path.cubicTo(x1, y1, x2, y2, x, y);
         control = Offset(x2, y2);
+      case 'A':
+        final radius = Radius.elliptical(next(), next());
+        final rotation = next();
+        final largeArc = next() != 0;
+        final clockwise = next() != 0;
+        x = originX + next();
+        y = originY + next();
+        path.arcToPoint(
+          Offset(x, y),
+          radius: radius,
+          rotation: rotation,
+          largeArc: largeArc,
+          clockwise: clockwise,
+        );
       default:
         throw FormatException('Unsupported path command "$command".');
     }

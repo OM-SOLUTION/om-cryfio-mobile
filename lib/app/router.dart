@@ -9,6 +9,8 @@ import 'package:om_cryfio/features/auth/presentation/login_screen.dart';
 import 'package:om_cryfio/features/auth/presentation/register_screen.dart';
 import 'package:om_cryfio/features/auth/presentation/session_status_screens.dart';
 import 'package:om_cryfio/features/files/presentation/file_browser_screen.dart';
+import 'package:om_cryfio/features/maintenance/application/maintenance_provider.dart';
+import 'package:om_cryfio/features/maintenance/presentation/maintenance_screen.dart';
 import 'package:om_cryfio/features/notifications/presentation/notifications_screen.dart';
 import 'package:om_cryfio/features/settings/presentation/profile_screen.dart';
 import 'package:om_cryfio/features/settings/presentation/settings_screen.dart';
@@ -24,6 +26,7 @@ abstract final class AppRoutes {
   static const register = '/register';
   static const starting = '/starting';
   static const unavailable = '/unavailable';
+  static const maintenance = '/maintenance';
 }
 
 /// Where to send the user for the current [gate], or null to stay put.
@@ -47,6 +50,7 @@ String? authRedirect(AuthGate gate, String location) {
         AppRoutes.register,
         AppRoutes.starting,
         AppRoutes.unavailable,
+        AppRoutes.maintenance,
       };
       return authOnly.contains(location) ? AppRoutes.files : null;
   }
@@ -54,17 +58,33 @@ String? authRedirect(AuthGate gate, String location) {
 
 /// The app starts on the Files tab. While the session is being restored or
 /// when nobody is signed in, [authRedirect] sends the user elsewhere.
+/// Maintenance comes first: while it is on, only its screen can be seen.
 final routerProvider = Provider<GoRouter>((ref) {
-  // Tells the router to run its redirect again when the session changes.
-  final sessionChanged = ValueNotifier<AuthGate>(ref.read(authGateProvider));
-  ref.listen(authGateProvider, (_, gate) => sessionChanged.value = gate);
+  // Tells the router to run its redirect again when the session changes or
+  // maintenance starts or ends.
+  final redirectChanged = ValueNotifier(0);
+  ref.listen(authGateProvider, (_, _) => redirectChanged.value++);
+  ref.listen(
+    maintenanceProvider.select((status) => status.active),
+    (_, _) => redirectChanged.value++,
+  );
 
   final router = GoRouter(
     initialLocation: AppRoutes.files,
-    refreshListenable: sessionChanged,
-    redirect: (context, state) =>
-        authRedirect(ref.read(authGateProvider), state.uri.path),
+    refreshListenable: redirectChanged,
+    redirect: (context, state) {
+      if (ref.read(maintenanceProvider).active) {
+        return state.uri.path == AppRoutes.maintenance
+            ? null
+            : AppRoutes.maintenance;
+      }
+      return authRedirect(ref.read(authGateProvider), state.uri.path);
+    },
     routes: [
+      GoRoute(
+        path: AppRoutes.maintenance,
+        builder: (context, state) => const MaintenanceScreen(),
+      ),
       GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => LoginScreen(
@@ -137,7 +157,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
   ref.onDispose(() {
     router.dispose();
-    sessionChanged.dispose();
+    redirectChanged.dispose();
   });
   return router;
 });

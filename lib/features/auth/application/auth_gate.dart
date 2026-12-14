@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:om_cryfio/features/auth/application/session_providers.dart';
 import 'package:om_cryfio/features/auth/application/session_service.dart';
 import 'package:om_cryfio/features/auth/application/identity_providers.dart';
+import 'package:om_cryfio/features/maintenance/application/maintenance_provider.dart';
 
 /// What the app should show, worked out from the session phase.
 enum AuthGate {
@@ -39,5 +40,17 @@ AuthGate authGateFor(SessionPhase phase) {
 final authGateProvider = Provider<AuthGate>((ref) {
   ref.listen(identityProvider, (_,_){});
   final state = ref.watch(sessionStateProvider).value;
+  // A saved session that could not be checked because of maintenance is
+  // checked again when it ends, without waiting for "Try again".
+  ref.listen(maintenanceProvider.select((status) => status.active), (
+    was,
+    active,
+  ) {
+    if (was != true || active) return;
+    final phase = ref.read(sessionServiceProvider).state.phase;
+    if (phase != SessionPhase.temporarilyUnavailable) return;
+    ref.invalidate(sessionRestoreProvider);
+    ref.read(sessionRestoreProvider);
+  });
   return authGateFor(state?.phase ?? SessionPhase.uninitialized);
 });

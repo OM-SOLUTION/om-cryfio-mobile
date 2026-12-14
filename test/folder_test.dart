@@ -192,7 +192,7 @@ void main() {
 
     test('rejects commands it does not support', () {
       expect(() => parseSvgPath('M0 0Q1 1 2 2'), throwsFormatException);
-      expect(() => parseSvgPath('M0 0a1 1 0 0 1 2 2'), throwsFormatException);
+      expect(() => parseSvgPath('M0 0T2 2'), throwsFormatException);
     });
   });
 }
