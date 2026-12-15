@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:om_cryfio/core/crypto/encrypted_file_format.dart';
 import 'package:om_cryfio/core/crypto/identity_crypto.dart';
 import 'package:om_cryfio/core/network/api_response.dart';
+import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/features/files/application/download_service.dart';
 import 'package:om_cryfio/features/files/application/download_tracker.dart';
 import 'package:om_cryfio/features/files/application/file_key.dart';
@@ -383,6 +384,8 @@ void main() {
         );
       final c = ProviderContainer(
         overrides: [
+          // The tracker drops a file that arrives after sign-out.
+          authGateProvider.overrideWithValue(AuthGate.signedIn),
           fileOpenerProvider.overrideWithValue(opener),
           downloadServiceProvider.overrideWithValue(
             DownloadService(api: api, azure: AzureBlobDownloader(dio: azure)),

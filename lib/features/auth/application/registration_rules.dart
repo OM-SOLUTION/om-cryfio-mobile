@@ -5,6 +5,7 @@ abstract final class RegistrationRules {
   static const maxEmailLength = 320;
   static const maxNameLength = 100;
   static const codeLength = 6;
+  static const maxInviteCodeLength = 64;
 
   /// The backend sets no password rule, so this one is ours: long enough that
   /// guessing the key backup's password is slow even if it leaks.
@@ -38,6 +39,16 @@ abstract final class RegistrationRules {
     if (text.isEmpty) return null;
     if (!_username.hasMatch(text)) {
       return 'Use 3 to 30 letters, numbers or underscores.';
+    }
+    return null;
+  }
+
+  /// The invite code is optional here: only an invite-only server (production)
+  /// asks for it, and it says so when it is missing or wrong.
+  static String? inviteCode(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.length > maxInviteCodeLength) {
+      return 'Use at most $maxInviteCodeLength characters.';
     }
     return null;
   }

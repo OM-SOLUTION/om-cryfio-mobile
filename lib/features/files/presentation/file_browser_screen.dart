@@ -84,7 +84,8 @@ class FileBrowserScreen extends ConsumerWidget {
       return;
     }
     final key = await ensureFileKey(context, ref);
-    if (key == null) return;
+    // The ref of a screen that was closed meanwhile can no longer be read.
+    if (key == null || !context.mounted) return;
     await ref
         .read(downloadTrackerProvider.notifier)
         .start(resourceId: id, name: name, key: key);
@@ -147,7 +148,7 @@ class FileBrowserScreen extends ConsumerWidget {
       await ref
           .read(filesRepositoryProvider)
           .createFolder(name: name, parentFolderId: folderId);
-      ref.invalidate(folderItemsProvider(folderId));
+      if (context.mounted) ref.invalidate(folderItemsProvider(folderId));
     } on ApiException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.message)));
     }

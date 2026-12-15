@@ -39,10 +39,16 @@ final identityProvider = FutureProvider<IdentityKeyPair?>((ref) async {
     return null;
   }
   final identity = ref.read(identityServiceProvider);
-  final backupKey = ref.read(sessionServiceProvider).takeLoginBackupKey();
+  final session = ref.read(sessionServiceProvider);
+  final backupKey = session.loginBackupKey;
   if (backupKey != null) {
-    return identity.unlockAfterLogin(backupKey);
+    final unlocked = await identity.unlockAfterLogin(backupKey);
+    // Saved to secure storage: the backup key is no longer needed.
+    session.forgetLoginBackupKey(backupKey);
+    return unlocked;
   }
   return identity.restore();
-  // No automatic retry: the login's backup key can only be taken once.
+  // No automatic retry: an error stays until the provider is invalidated
+  // (ensureFileKey does it when the user tries again). The login's backup key
+  // is kept until the unlock succeeds, so trying again still works.
 }, retry: ((retryCount, error) => null));

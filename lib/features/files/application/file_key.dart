@@ -16,20 +16,36 @@ final class FileKey {
 /// The open key, or null (after telling the user why) when there is none. The
 /// key is opened when the user signs in, or restored from secure storage after
 /// an app restart, so there is no password to ask for here.
+///
+/// [identityProvider] does not retry by itself, so one failure (no network, a
+/// 503 during maintenance) would stay until the app restarts. A provider found
+/// in error is loaded again once before giving up.
 Future<FileKey?> ensureFileKey(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
   void say(String text) =>
       messenger.showSnackBar(SnackBar(content: Text(text)));
-  try {
-    final identity = await ref.read(identityProvider.future);
-    if (identity == null) {
-      say('Your key is not on this phone. Log out and log in again.');
-      return null;
+
+  for (var attempt = 1; ; attempt++) {
+    try {
+      final identity = await ref.read(identityProvider.future);
+      if (identity == null) {
+        say('Your key is not on this phone. Log out and log in again.');
+        return null;
+      }
+      final account = await ref.read(currentAccountProvider.future);
+      return FileKey(identity: identity, accountId: account.accountId);
+    } catch (_) {
+      if (attempt >= 2 || !context.mounted) {
+        say('Could not open your key. Check your connection and try again.');
+        return null;
+      }
+      // currentAccountProvider watches identityProvider, so invalidating the
+      // key loads the account again too.
+      if (ref.read(identityProvider).hasError) {
+        ref.invalidate(identityProvider);
+      } else {
+        ref.invalidate(currentAccountProvider);
+      }
     }
-    final account = await ref.read(currentAccountProvider.future);
-    return FileKey(identity: identity, accountId: account.accountId);
-  } catch (_) {
-    say('Could not open your key. Check your connection and try again.');
-    return null;
   }
 }

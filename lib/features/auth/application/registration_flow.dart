@@ -13,6 +13,7 @@ final class RegistrationFlow {
     required String firstName,
     required String lastName,
     required String username,
+    String? inviteCode,
   }) {
     return _api.start(
       StartRegistrationRequest(
@@ -20,6 +21,7 @@ final class RegistrationFlow {
         firstName: firstName,
         lastName: lastName,
         username: username,
+        inviteCode: inviteCode,
       ),
     );
   }

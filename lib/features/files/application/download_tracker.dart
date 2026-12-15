@@ -130,6 +130,12 @@ class DownloadTracker extends Notifier<DownloadStatus?> {
 
       final current = state;
       if (current == null) return;
+      // Signed out while it was downloading: the opened files were already
+      // cleared, so this one is dropped instead of being written and opened.
+      if (ref.read(authGateProvider) != AuthGate.signedIn) {
+        state = null;
+        return;
+      }
       state = current.copyWith(phase: DownloadPhase.opening);
       final outcome = await ref
           .read(fileOpenerProvider)
