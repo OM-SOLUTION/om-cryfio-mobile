@@ -2,11 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:om_cryfio/app/app.dart';
+import 'package:om_cryfio/features/maintenance/application/maintenance_provider.dart';
 
 const _statusBarMargin = 36.0;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  runApp(const ProviderScope(child: OmCryfioApp(topMargin: _statusBarMargin)));
+  // Waits at most 3 s, and carries on as usual without a usable answer.
+  final maintenance = await createMaintenanceService().check();
+  runApp(
+    ProviderScope(
+      overrides: [initialMaintenanceProvider.overrideWithValue(maintenance)],
+      child: const OmCryfioApp(topMargin: _statusBarMargin),
+    ),
+  );
 }

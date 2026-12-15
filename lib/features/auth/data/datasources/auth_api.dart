@@ -54,6 +54,11 @@ final class AuthApiException extends ApiException {
           cause: error.cause,
         );
 
+  /// Refused because the backend is in maintenance. It answers this before it
+  /// looks at the request, so nothing changed: a refresh token is still good.
+  /// A 503 from anything else gives no such promise.
+  bool get isMaintenance => statusCode == 503 && code == 'MAINTENANCE';
+
   @override
   String toString() => 'AuthApiException: $message';
 }

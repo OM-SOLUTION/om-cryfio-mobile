@@ -163,7 +163,13 @@ final class SessionService {
   }
 
   void _publishRefreshFailure(Object error) {
-    if (error is RefreshRejectedException) {
+    if (error is AuthApiException &&
+        error.isMaintenance &&
+        !_refreshBlocked &&
+        _accessToken != null) {
+      // Still signed in: maintenance has its own screen.
+      _publish(SessionPhase.authenticated);
+    } else if (error is RefreshRejectedException) {
       _publish(
         SessionPhase.reauthenticationRequired,
         issue: SessionIssue.refreshRejected,
@@ -343,6 +349,17 @@ final class SessionService {
       _tokenVersion++;
       _accessToken = tokens.accessToken;
     } on AuthApiException catch (error) {
+      if (error.isMaintenance) {
+        // The token was not used: keep it, and allow the next refresh.
+        try {
+          await _tokenStorage.clearRefreshPending();
+        } catch (_) {
+          _accessToken = null;
+          _refreshBlocked = true;
+          rethrow;
+        }
+        rethrow;
+      }
       _accessToken = null;
       _refreshBlocked = true;
       if (error.statusCode == 401) {
