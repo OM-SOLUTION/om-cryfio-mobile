@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:om_cryfio/features/files/application/files_providers.dart';
 import 'package:om_cryfio/core/network/api_response.dart';
+import 'package:om_cryfio/features/files/application/recycle_bin_actions.dart';
+import 'package:om_cryfio/features/files/data/resources_providers.dart';
 import 'package:om_cryfio/features/files/domain/file_item.dart';
+import 'package:om_cryfio/features/files/presentation/move_target_screen.dart';
 import 'package:om_cryfio/features/sharing/domain/sharing.dart';
 import 'package:om_cryfio/ui/widgets/coming_soon.dart';
 import 'package:om_cryfio/ui/widgets/name_dialog.dart';
@@ -90,9 +93,10 @@ List<FileAction> menuActionsFor(FileItem item, {ShareRole? role}) {
   };
 }
 
-/// What happens when a menu action is chosen. Rename is real; every other
-/// method is a placeholder that says "Coming soon": replace its body with the
-/// real behavior. The roles listed are who may use the action.
+/// What happens when a menu action is chosen. Rename, Move and Move to Recycle
+/// Bin are real; every other method is a placeholder that says "Coming soon":
+/// replace its body with the real behavior. The roles listed are who may use
+/// the action.
 class FileActions {
   const FileActions();
 
@@ -148,9 +152,42 @@ class FileActions {
     container.invalidate(folderItemsProvider);
   }
 
-  /// Moves the item to another folder. Owner; an Editor only inside the shared
-  /// folder they were given.
-  void move(BuildContext context, FileItem item) => showComingSoon(context);
+  /// Lets the user choose a folder (or the top level) and moves the item there,
+  /// then reloads the folders shown. Owner; an Editor only inside the shared
+  /// folder they were given (the backend lets only the owner move for now). A
+  /// sample item (no id) says "Coming soon".
+  void move(BuildContext context, FileItem item) =>
+      unawaited(_move(context, item));
+
+  Future<void> _move(BuildContext context, FileItem item) async {
+    final id = item.id;
+    if (id == null) {
+      showComingSoon(context);
+      return;
+    }
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+
+    final target = await pickMoveDestination(context, item);
+    if (target == null || target.folderId == item.parentId) return;
+
+    String message;
+    try {
+      await container
+          .read(resourceApiProvider)
+          .move(id: id, parentFolderId: target.folderId);
+      message = 'Moved to "${target.name}".';
+    } on ApiException catch (error) {
+      message = error.code == ApiErrorCode.notFound
+          ? 'This item or that folder no longer exists.'
+          : error.message;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+    // It left one folder and arrived in another: reload every folder shown.
+    container.invalidate(folderItemsProvider);
+  }
 
   /// Uploads a new version of the file. Files only. Owner, Editor.
   void uploadNewVersion(BuildContext context, FileItem item) =>
@@ -175,10 +212,36 @@ class FileActions {
   void transferOwnership(BuildContext context, FileItem item) =>
       showComingSoon(context);
 
-  /// Moves the item to the Recycle Bin, where it stays for 7 days. Owner,
-  /// Editor.
-  void moveToRecycleBin(BuildContext context, FileItem item) =>
+  /// Moves the item to the Recycle Bin, where it stays for 7 days, with an Undo
+  /// in the snack bar. Owner, Editor (the backend lets only the owner for now).
+  /// The backend takes files only, so a folder says so. A sample item (no id)
+  /// says "Coming soon".
+  void moveToRecycleBin(BuildContext context, FileItem item) {
+    final id = item.id;
+    if (id == null) {
       showComingSoon(context);
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    if (item.isFolder) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Only files can go to the Recycle Bin for now.'),
+          ),
+        );
+      return;
+    }
+    unawaited(
+      RecycleBinActions.moveIn(
+        ProviderScope.containerOf(context, listen: false),
+        messenger,
+        id: id,
+        name: item.name,
+      ),
+    );
+  }
 
   /// Runs [action] on [item].
   void run(BuildContext context, FileAction action, FileItem item) {

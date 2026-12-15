@@ -33,6 +33,25 @@ final recycleBinPageProvider = FutureProvider.family<RecycleBinPage, int>((
   return ref.watch(filesApiProvider).listRecycleBin(page: page);
 });
 
+/// Everything in the Recycle Bin, read page by page to the end (up to 50 pages
+/// of 100). Refresh it with `ref.invalidate(recycleBinItemsProvider)` after a
+/// file is moved in or out.
+final recycleBinItemsProvider = FutureProvider.autoDispose<List<RecycledFile>>((
+  ref,
+) async {
+  final api = ref.watch(filesApiProvider);
+  final items = <RecycledFile>[];
+  for (var page = 0; page < 50; page++) {
+    final result = await api.listRecycleBin(
+      page: page,
+      size: FilesApi.maxPageSize,
+    );
+    items.addAll(result.items);
+    if (!result.hasNext) break;
+  }
+  return items;
+});
+
 /// Where the Files screens get their items. Tests override this with a
 /// repository over sample data.
 final filesRepositoryProvider = Provider<FilesRepository>(

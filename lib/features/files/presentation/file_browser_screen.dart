@@ -164,7 +164,18 @@ class FileBrowserScreen extends ConsumerWidget {
     final stripColor = Theme.of(context).colorScheme.surface;
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          // The Recycle Bin is reached from the top level only.
+          if (folderId == null)
+            IconButton(
+              tooltip: 'Recycle Bin',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => context.push(AppRoutes.recycleBin),
+            ),
+        ],
+      ),
       body: Stack(
         children: [
           // The files fill the whole body and start below the search strip,

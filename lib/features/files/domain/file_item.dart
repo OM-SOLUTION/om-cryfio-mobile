@@ -5,6 +5,7 @@ import 'package:om_cryfio/ui/file_kind.dart';
 class FileItem {
   const FileItem({
     this.id,
+    this.parentId,
     required this.name,
     required this.kind,
     required this.details,
@@ -16,6 +17,7 @@ class FileItem {
   /// A file (not a folder), whose kind is worked out from its name.
   factory FileItem.file({
     String? id,
+    String? parentId,
     required String name,
     required String details,
     FileActivity? activity,
@@ -24,6 +26,7 @@ class FileItem {
   }) {
     return FileItem(
       id: id,
+      parentId: parentId,
       name: name,
       kind: fileKindForName(name),
       details: details,
@@ -35,6 +38,10 @@ class FileItem {
 
   /// The backend's id. Sample items have none.
   final String? id;
+
+  /// The id of the folder it is in, or null at the top level (and for sample
+  /// items).
+  final String? parentId;
 
   final String name;
   final FileKind kind;
@@ -52,6 +59,7 @@ class FileItem {
   /// The same item with other people having access.
   FileItem copyWith({List<Collaborator>? collaborators}) => FileItem(
     id: id,
+    parentId: parentId,
     name: name,
     kind: kind,
     details: details,

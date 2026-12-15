@@ -9,6 +9,7 @@ import 'package:om_cryfio/features/auth/presentation/login_screen.dart';
 import 'package:om_cryfio/features/auth/presentation/register_screen.dart';
 import 'package:om_cryfio/features/auth/presentation/session_status_screens.dart';
 import 'package:om_cryfio/features/files/presentation/file_browser_screen.dart';
+import 'package:om_cryfio/features/files/presentation/recycle_bin_screen.dart';
 import 'package:om_cryfio/features/maintenance/application/maintenance_provider.dart';
 import 'package:om_cryfio/features/maintenance/presentation/maintenance_screen.dart';
 import 'package:om_cryfio/features/notifications/presentation/notifications_screen.dart';
@@ -18,6 +19,7 @@ import 'package:om_cryfio/features/sharing/presentation/shared_screen.dart';
 
 abstract final class AppRoutes {
   static const files = '/files';
+  static const recycleBin = '/files/recycle-bin';
   static const shared = '/shared';
   static const notifications = '/notifications';
   static const settings = '/settings';
@@ -127,6 +129,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                           ? state.extra! as String
                           : 'Folder',
                     ),
+                  ),
+                  GoRoute(
+                    path: 'recycle-bin',
+                    builder: (context, state) => const RecycleBinScreen(),
                   ),
                 ],
               ),
