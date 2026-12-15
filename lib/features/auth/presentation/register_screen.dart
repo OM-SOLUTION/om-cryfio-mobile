@@ -44,6 +44,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _firstName = TextEditingController();
   final _lastName = TextEditingController();
   final _username = TextEditingController();
+  final _inviteCode = TextEditingController();
   final _code = TextEditingController();
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
@@ -62,6 +63,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _firstName,
       _lastName,
       _username,
+      _inviteCode,
       _code,
       _password,
       _confirmation,
@@ -107,6 +109,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       firstName: _firstName.text.trim(),
       lastName: _lastName.text.trim(),
       username: _username.text.trim(),
+      inviteCode: _inviteCode.text.trim(),
     );
     return RegisterStep.code;
   });
@@ -232,11 +235,30 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               icon: Icons.alternate_email,
               controller: _username,
               enabled: !_busy,
+              textInputAction: TextInputAction.next,
+              autocorrect: false,
+              enableSuggestions: false,
+              validator: RegistrationRules.username,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            // Production only lets invited people register; a server that is
+            // not invite-only ignores it.
+            PillTextField(
+              label: 'Invite code (optional)',
+              hint: 'From the person who invited you',
+              icon: Icons.confirmation_number_outlined,
+              controller: _inviteCode,
+              enabled: !_busy,
               textInputAction: TextInputAction.done,
               autocorrect: false,
               enableSuggestions: false,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(
+                  RegistrationRules.maxInviteCodeLength,
+                ),
+              ],
               onFieldSubmitted: (_) => _submitDetails(),
-              validator: RegistrationRules.username,
+              validator: RegistrationRules.inviteCode,
             ),
             const SizedBox(height: AppSpacing.lg),
             DarkPillButton(

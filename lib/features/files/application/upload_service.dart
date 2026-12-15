@@ -23,6 +23,22 @@ final class UploadResult {
   final String versionId;
 }
 
+/// A file after it was encrypted on the phone and its key wrapped, ready to be
+/// announced to the backend and sent.
+final class PreparedUpload {
+  const PreparedUpload({
+    required this.blob,
+    required this.sha256,
+    required this.chunkCount,
+    required this.wrappedKey,
+  });
+
+  final Uint8List blob;
+  final List<int> sha256;
+  final int chunkCount;
+  final List<int> wrappedKey;
+}
+
 /// Encrypts a file on the phone and uploads it : init, Azure
 /// blocks, commit, complete, then poll until the server has checked it.
 final class UploadService {
@@ -31,6 +47,8 @@ final class UploadService {
     required AzureBlobUploader azure,
     FileCrypto? fileCrypto,
     FileKeyEnvelope? envelope,
+    Future<PreparedUpload> Function(Uint8List bytes, List<int> publicKey)?
+    encryptWith,
     DateTime Function()? clock,
     Future<void> Function(Duration delay)? wait,
   })
@@ -38,6 +56,7 @@ final class UploadService {
         _azure = azure,
         _fileCrypto = fileCrypto ?? FileCrypto(),
         _envelope = envelope ?? FileKeyEnvelope(),
+        _prepare = encryptWith,
         _clock = clock ?? DateTime.now,
         _wait = wait ?? Future<void>.delayed;
   static const maxFileBytes = 100 * 1024 * 1024;
@@ -51,8 +70,36 @@ final class UploadService {
   final AzureBlobUploader _azure;
   final FileCrypto _fileCrypto;
   final FileKeyEnvelope _envelope;
+  final Future<PreparedUpload> Function(Uint8List bytes, List<int> publicKey)?
+  _prepare;
   final DateTime Function() _clock;
   final Future<void> Function(Duration delay) _wait;
+
+  /// Encrypts [bytes] under a new file key and wraps that key for
+  /// [recipientPublicKey]. It is a plain function of its arguments, so the app
+  /// can run it in another isolate and the screen keeps moving.
+  static Future<PreparedUpload> prepareUpload(
+    Uint8List bytes,
+    List<int> recipientPublicKey, {
+    FileCrypto? fileCrypto,
+    FileKeyEnvelope? envelope,
+  }) async {
+    final crypto = fileCrypto ?? FileCrypto();
+    final fileKey = await crypto.newFileVersionKey();
+    final encrypted = await crypto.encryptBytes(bytes, fileKey: fileKey);
+    final blob = EncryptedFileFormat.encode(encrypted);
+    final sha256 = await Sha256().hash(blob);
+    final wrappedKey = await (envelope ?? FileKeyEnvelope()).wrap(
+      fileKey: fileKey,
+      recipientPublicKey: recipientPublicKey,
+    );
+    return PreparedUpload(
+      blob: blob,
+      sha256: sha256.bytes,
+      chunkCount: encrypted.chunks.length,
+      wrappedKey: wrappedKey,
+    );
+  }
 
   /// Uploads [bytes] as [fileName] into [parentFolderId] (null is the root).
   /// [accountId] and [identityPublicKey] are the uploader's own: the file key
@@ -73,11 +120,15 @@ final class UploadService {
       throw const UploadException('Files over 100 MB are not supported yet.');
     }
     // Step 1: encrypt locally and wrap the file key for ourselves.
-    final fileKey = await _fileCrypto.newFileVersionKey();
-    final encrypted  = await _fileCrypto.encryptBytes(bytes, fileKey: fileKey);
-    final blob = EncryptedFileFormat.encode(encrypted);
-    final sha256 = await Sha256().hash(blob);
-    final wrappedKey = await _envelope.wrap(fileKey: fileKey, recipientPublicKey: identityPublicKey);
+    final prepared =
+        await (_prepare?.call(bytes, identityPublicKey) ??
+            prepareUpload(
+              bytes,
+              identityPublicKey,
+              fileCrypto: _fileCrypto,
+              envelope: _envelope,
+            ));
+    final blob = prepared.blob;
     // Step 2: init.
     var target = await _api.init(
       UploadRequest(
@@ -85,9 +136,9 @@ final class UploadService {
           parentFolderId: parentFolderId,
           plaintextSizeBytes: bytes.length,
           encryptedSizeBytes: blob.length,
-          ciphertextSha256: sha256.bytes,
-          chunkCount: encrypted.chunks.length,
-          keyEnvelopes: [KeyEnvelope(recipientAccountId: accountId, encryptedDek: wrappedKey)])
+          ciphertextSha256: prepared.sha256,
+          chunkCount: prepared.chunkCount,
+          keyEnvelopes: [KeyEnvelope(recipientAccountId: accountId, encryptedDek: prepared.wrappedKey)])
     );
     final versionId = target.versionId;
     final blockSize = target.blockSizeBytes;

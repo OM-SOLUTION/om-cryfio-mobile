@@ -6,6 +6,7 @@ final class StartRegistrationRequest {
     required this.firstName,
     required this.lastName,
     required this.username,
+    this.inviteCode,
   });
 
   final String email;
@@ -13,12 +14,18 @@ final class StartRegistrationRequest {
   final String lastName;
   final String username;
 
+  /// Needed when the backend only lets invited people register (production).
+  /// Left out of the request when empty.
+  final String? inviteCode;
+
   Map<String, dynamic> toJson() {
+    final invite = inviteCode?.trim() ?? '';
     return {
       'email': email,
       'firstName': firstName,
       'lastName': lastName,
       'username': username,
+      if (invite.isNotEmpty) 'inviteCode': invite,
     };
   }
 }

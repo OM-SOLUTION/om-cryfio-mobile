@@ -26,11 +26,18 @@ final class DownloadService {
     required AzureBlobDownloader azure,
     FileCrypto? fileCrypto,
     FileKeyEnvelope? envelope,
+    Future<Uint8List> Function(
+      EncryptedFile encrypted,
+      List<int> envelope,
+      IdentityKeyPair identity,
+    )?
+    decryptWith,
     DateTime Function()? clock,
   }) : _api = api,
        _azure = azure,
        _fileCrypto = fileCrypto ?? FileCrypto(),
        _envelope = envelope ?? FileKeyEnvelope(),
+       _decrypt = decryptWith,
        _clock = clock ?? DateTime.now;
   static const maxFileBytes = UploadService.maxFileBytes;
   static const urlRefreshMargin = Duration(minutes: 1);
@@ -39,7 +46,41 @@ final class DownloadService {
   final AzureBlobDownloader _azure;
   final FileCrypto _fileCrypto;
   final FileKeyEnvelope _envelope;
+  final Future<Uint8List> Function(
+    EncryptedFile encrypted,
+    List<int> envelope,
+    IdentityKeyPair identity,
+  )?
+  _decrypt;
   final DateTime Function() _clock;
+
+  /// Opens the file key in [envelope] with [identity] and decrypts [encrypted].
+  /// It is a plain function of its arguments, so the app can run it in another
+  /// isolate; its failures are [DownloadException]s, which cross isolates.
+  static Future<Uint8List> decryptBlob(
+    EncryptedFile encrypted,
+    List<int> envelope,
+    IdentityKeyPair identity, {
+    FileCrypto? fileCrypto,
+    FileKeyEnvelope? envelopeReader,
+  }) async {
+    try {
+      final fileKey = await (envelopeReader ?? FileKeyEnvelope()).unwrap(
+        envelope: envelope,
+        recipient: identity,
+      );
+      return await (fileCrypto ?? FileCrypto()).decryptBytes(
+        encrypted,
+        fileKey: fileKey,
+      );
+    } on FormatException {
+      throw const DownloadException('The stored file is damaged.');
+    } on SecretBoxAuthenticationError {
+      throw const DownloadException(
+        'The file could not be decrypted with this account\'s key.',
+      );
+    }
+  }
 
   Future<Uint8List> downloadFile({
     required String fileId,
@@ -82,20 +123,15 @@ final class DownloadService {
         'The stored file does not match its details.',
       );
     }
-    final Uint8List plain;
-    try {
-      final fileKey = await _envelope.unwrap(
-        envelope: info.encryptedDek,
-        recipient: identity,
-      );
-      plain = await _fileCrypto.decryptBytes(encrypted, fileKey: fileKey);
-    } on FormatException {
-      throw const DownloadException('The stored file is damaged.');
-    } on SecretBoxAuthenticationError {
-      throw const DownloadException(
-        'The file could not be decrypted with this account\'s key.',
-      );
-    }
+    final plain =
+        await (_decrypt?.call(encrypted, info.encryptedDek, identity) ??
+            decryptBlob(
+              encrypted,
+              info.encryptedDek,
+              identity,
+              fileCrypto: _fileCrypto,
+              envelopeReader: _envelope,
+            ));
     if (plain.length != info.plaintextSizeBytes) {
       throw const DownloadException('The decrypted file has the wrong size.');
     }

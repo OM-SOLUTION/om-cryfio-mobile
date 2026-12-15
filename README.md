@@ -54,6 +54,16 @@ The computer is `10.0.2.2` from inside the emulator:
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 ```
 
+### Against the production server
+
+The deployed backend is `https://api.omcryfio.online`. No `adb reverse` is needed:
+
+```powershell
+flutter run --dart-define=API_BASE_URL=https://api.omcryfio.online
+```
+
+Registering there needs the **invite code** (ask the team) in the register form's "Invite code" field, and the email code arrives by real email.
+
 ### If it says it cannot reach the server
 
 - Use a **debug** run (`flutter run`). Plain HTTP is only allowed in debug builds.
@@ -63,7 +73,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 ### Trying it
 
 - **Register** creates an account. The email code is not sent by email in development: the backend prints it in its console (`DEV EMAIL VERIFICATION: ... code=...`).
-- Then **log in**. Files, Shared, Notifications and the Profile page show sample data for now.
+- Then **log in**. In Files you can browse, create folders, rename, upload a file (up to 100 MB) and tap a file to download and open it. Shared, Notifications and the Profile page show sample data for now.
 
 ## Tests
 
@@ -73,3 +83,19 @@ flutter test
 ```
 
 The tests that run Argon2 can time out when the whole suite runs at once; `flutter test --concurrency=2` avoids it.
+
+### Against a real backend
+
+These need a phone or emulator connected, and a test account. To create one from the computer (it asks for the details, the invite code, the code from the email and a password):
+
+```powershell
+dart run -DAPI_BASE_URL=https://api.omcryfio.online bin/backend_registration_demo.dart
+```
+
+Then run the files test. It uses the real screens on the phone: logs in, makes a folder, opens it, uploads a generated file of about 3 MB, renames it, downloads it and checks the bytes, deletes the file, and logs out. If the app on the phone is signed in, it logs out first.
+
+```powershell
+flutter test integration_test/files_live_test.dart --dart-define=API_BASE_URL=https://api.omcryfio.online --dart-define=CRYFIO_TEST_EMAIL=<email> --dart-define=CRYFIO_TEST_PASSWORD=<password>
+```
+
+Add `--dart-define=CRYFIO_TEST_FILE_KB=<size>` for another file size (up to 100 MB) and `--dart-define=CRYFIO_TEST_KEEP=true` to keep the file. The test folder (`Live test <date>`) stays, as there is no way to delete a folder yet.

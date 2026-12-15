@@ -497,12 +497,16 @@ final class SessionService {
     );
   }
 
-  /// The backup key from the last login, once: a second call returns null.
-  /// Null too after an app restart, when the identity comes from storage.
-  SecretKey? takeLoginBackupKey() {
-    final key = _loginBackupKey;
-    _loginBackupKey = null;
-    return key;
+  /// The backup key from the last login, until [forgetLoginBackupKey] drops
+  /// it or the user signs out. Null after an app restart, when the identity
+  /// comes from storage.
+  SecretKey? get loginBackupKey => _loginBackupKey;
+
+  /// Drops [key] once the identity it opens is unlocked and saved. It is kept
+  /// until then, so an unlock that fails (no network, maintenance) can be
+  /// tried again. A newer login's key is left alone.
+  void forgetLoginBackupKey(SecretKey key) {
+    if (identical(_loginBackupKey, key)) _loginBackupKey = null;
   }
 
   /// Captures the current session and access token.
