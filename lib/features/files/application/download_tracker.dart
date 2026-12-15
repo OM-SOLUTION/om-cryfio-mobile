@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:om_cryfio/core/network/api_response.dart';
@@ -179,6 +180,29 @@ class DownloadTracker extends Notifier<DownloadStatus?> {
   void dismiss() {
     if (!(state?.active ?? false)) state = null;
   }
+}
+
+/// Opens the key, then downloads the file [id], named [name], decrypts it and
+/// hands it to an app that opens it; the banner on the Files screen shows how
+/// it goes. Used by a tap on a file and by Download in its menu. The decrypted
+/// file is not kept (SC-04): there is no saving it to the phone's storage.
+Future<void> downloadAndOpen(
+  BuildContext context, {
+  required String id,
+  required String name,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  if (container.read(downloadTrackerProvider)?.active ?? false) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Wait for the current download to finish.')),
+    );
+    return;
+  }
+  final key = await ensureFileKey(context);
+  if (key == null) return;
+  await container
+      .read(downloadTrackerProvider.notifier)
+      .start(resourceId: id, name: name, key: key);
 }
 
 final downloadTrackerProvider =

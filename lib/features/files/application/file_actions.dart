@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:om_cryfio/features/files/application/download_tracker.dart';
 import 'package:om_cryfio/features/files/application/files_providers.dart';
 import 'package:om_cryfio/core/network/api_response.dart';
 import 'package:om_cryfio/features/files/application/recycle_bin_actions.dart';
@@ -93,15 +94,25 @@ List<FileAction> menuActionsFor(FileItem item, {ShareRole? role}) {
   };
 }
 
-/// What happens when a menu action is chosen. Rename, Move and Move to Recycle
-/// Bin are real; every other method is a placeholder that says "Coming soon":
+/// What happens when a menu action is chosen. Download, Rename, Move and Move
+/// to Recycle Bin are real; every other method is a placeholder that says "Coming soon":
 /// replace its body with the real behavior. The roles listed are who may use
 /// the action.
 class FileActions {
   const FileActions();
 
-  /// Decrypts the file on the device and saves it. Owner, Editor, Viewer.
-  void download(BuildContext context, FileItem item) => showComingSoon(context);
+  /// Downloads and decrypts the file on the phone and opens it, as tapping it
+  /// does. It is not saved to the phone's storage: decrypted files do not stay
+  /// (SC-04). Files only. Owner, Editor, Viewer. A sample item (no id) says
+  /// "Coming soon".
+  void download(BuildContext context, FileItem item) {
+    final id = item.id;
+    if (id == null || item.isFolder) {
+      showComingSoon(context);
+      return;
+    }
+    unawaited(downloadAndOpen(context, id: id, name: item.name));
+  }
 
   /// Opens sharing: invite people, set their roles, revoke access. Owner.
   void share(BuildContext context, FileItem item) => showComingSoon(context);
