@@ -63,7 +63,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 ### Trying it
 
 - **Register** creates an account. The email code is not sent by email in development: the backend prints it in its console (`DEV EMAIL VERIFICATION: ... code=...`).
-- Then **log in**. Files, Shared, Notifications and the Profile page show sample data for now.
+- Then **log in**. In Files you can browse, create folders, rename, upload a file (up to 100 MB) and tap a file to download and open it. Shared, Notifications and the Profile page show sample data for now.
 
 ## Tests
 
