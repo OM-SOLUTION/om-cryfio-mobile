@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:om_cryfio/ui/widgets/app_toast.dart';
 import 'package:om_cryfio/core/network/api_response.dart';
 import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/features/files/application/download_service.dart';
@@ -193,9 +194,7 @@ Future<void> downloadAndOpen(
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   if (container.read(downloadTrackerProvider)?.active ?? false) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Wait for the current download to finish.')),
-    );
+    AppToast.show('Wait for the current download to finish.');
     return;
   }
   final key = await ensureFileKey(context);

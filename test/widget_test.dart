@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/ui/widgets/search_field.dart';
+import 'package:om_cryfio/ui/widgets/breadcrumb_bar.dart';
 import 'package:om_cryfio/features/files/application/files_providers.dart';
 import 'package:om_cryfio/features/files/presentation/sample_file_items.dart';
 import 'package:om_cryfio/app/app.dart';
@@ -70,7 +72,9 @@ void main() {
   testWidgets('app starts on the file browser', (tester) async {
     await pumpApp(tester);
 
-    expect(find.widgetWithText(AppBar, 'My files'), findsOneWidget);
+    // The top level has no trail, just the search bar.
+    expect(find.byType(SearchField), findsOneWidget);
+    expect(find.byType(BreadcrumbBar), findsNothing);
     expect(find.byType(ExpandingNavBar), findsOneWidget);
   });
 
@@ -88,7 +92,9 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Settings'), findsOneWidget);
 
     await openTab(tester, Icons.folder_outlined);
-    expect(find.widgetWithText(AppBar, 'My files'), findsOneWidget);
+    // The top level has no trail, just the search bar.
+    expect(find.byType(SearchField), findsOneWidget);
+    expect(find.byType(BreadcrumbBar), findsNothing);
   });
 
   testWidgets('the Add button and the end of the list clear the bottom bar', (

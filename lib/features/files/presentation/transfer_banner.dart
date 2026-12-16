@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:om_cryfio/features/files/application/download_tracker.dart';
 import 'package:om_cryfio/features/files/application/upload_tracker.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
+import 'package:om_cryfio/ui/widgets/app_toast.dart';
 import 'package:om_cryfio/ui/widgets/status_banner.dart';
 
 /// The uploads and downloads in progress, as cards at the bottom of the Files
-/// screen, above the Add button: one for the upload, one for the download.
+/// screen, above the Add button: one for the upload, one for the download. A
+/// transfer that has ended is no card any more: its result is a toast.
 class TransferBanners extends StatelessWidget {
   const TransferBanners({super.key});
 
@@ -21,15 +23,15 @@ class TransferBanners extends StatelessWidget {
 }
 
 /// The upload in progress: the file's name, what is happening, and a bar while
-/// it is being sent. A failed upload stays until dismissed; a finished one goes
-/// away by itself.
+/// it is being sent.
 class UploadBanner extends ConsumerWidget {
   const UploadBanner({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(uploadTrackerProvider);
-    if (status == null) return const SizedBox.shrink();
+    // Once it has ended, the result is a toast (see [announceTransferResults]).
+    if (status == null || !status.active) return const SizedBox.shrink();
 
     final (icon, text) = switch (status.phase) {
       UploadPhase.encrypting => (Icons.lock_outline, 'Encrypting…'),
@@ -59,6 +61,39 @@ class UploadBanner extends ConsumerWidget {
   }
 }
 
+/// Shows how a transfer ended as a toast: "Uploaded", or why it failed (and a
+/// finished download says nothing, as the file opens). Call it once from a
+/// widget that outlives the Files screen, such as the app shell: it listens to
+/// both trackers.
+void announceTransferResults(WidgetRef ref) {
+  ref.listen(uploadTrackerProvider, (previous, status) {
+    if (status == null || status.active || previous?.phase == status.phase) {
+      return;
+    }
+    final failed = status.phase == UploadPhase.failed;
+    AppToast.show(
+      failed ? (status.error ?? 'The upload failed.') : 'Uploaded',
+      kind: failed ? StatusKind.error : StatusKind.success,
+      title: status.name,
+      titleIsFileName: true,
+      onClosed: ref.read(uploadTrackerProvider.notifier).dismiss,
+    );
+  });
+  ref.listen(downloadTrackerProvider, (previous, status) {
+    if (status == null || status.active || previous?.phase == status.phase) {
+      return;
+    }
+    if (status.phase != DownloadPhase.failed) return;
+    AppToast.show(
+      status.error ?? 'The download failed.',
+      kind: StatusKind.error,
+      title: status.name,
+      titleIsFileName: true,
+      onClosed: ref.read(downloadTrackerProvider.notifier).dismiss,
+    );
+  });
+}
+
 /// The download in progress, like [UploadBanner].
 class DownloadBanner extends ConsumerWidget {
   const DownloadBanner({super.key});
@@ -66,7 +101,7 @@ class DownloadBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(downloadTrackerProvider);
-    if (status == null) return const SizedBox.shrink();
+    if (status == null || !status.active) return const SizedBox.shrink();
 
     final (icon, text) = switch (status.phase) {
       DownloadPhase.downloading => (

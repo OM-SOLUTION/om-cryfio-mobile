@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:om_cryfio/ui/widgets/app_toast.dart';
+import 'package:om_cryfio/ui/widgets/status_banner.dart';
 import 'package:om_cryfio/core/network/api_response.dart';
 import 'package:om_cryfio/features/files/application/files_providers.dart';
 import 'package:om_cryfio/features/settings/application/account_profile_providers.dart';
@@ -35,21 +37,13 @@ abstract final class RecycleBinActions {
       return;
     }
     _reload(container);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('"$name" moved to the Recycle Bin.'),
-          // With an action a snack bar stays until dismissed; this one goes.
-          persist: false,
-          duration: const Duration(seconds: 6),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () =>
-                unawaited(restore(container, messenger, id: id, name: name)),
-          ),
-        ),
-      );
+    AppToast.show(
+      '"$name" moved to the Recycle Bin.',
+      kind: StatusKind.success,
+      actionLabel: 'Undo',
+      onAction: () =>
+          unawaited(restore(container, messenger, id: id, name: name)),
+    );
   }
 
   /// Puts the file [id] back in the folder it was deleted from.
@@ -105,9 +99,7 @@ abstract final class RecycleBinActions {
   }
 
   static void _say(ScaffoldMessengerState messenger, String text) {
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+    AppToast.show(text);
   }
 }
 

@@ -50,6 +50,11 @@ class _SpyActions extends FileActions {
       _log('moveToRecycleBin', item);
 }
 
+// The files' own list, not the breadcrumb's sideways scroll.
+final _listScrollable = find
+    .byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical)
+    .first;
+
 void main() {
   // The scrolling text never stops, which would keep the screen from settling.
   setUpAll(() => MarqueeText.enabled = false);
@@ -192,11 +197,10 @@ void main() {
       await openFiles(tester);
       await switchToGrid(tester);
       final tile = find.widgetWithText(FileGridTile, 'Backup.zip');
-      await tester.scrollUntilVisible(
-        tile,
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.scrollUntilVisible(tile, 300, scrollable: _listScrollable);
+      await tester.pumpAndSettle();
+      // Scrolled to the top edge it is under the search bar and breadcrumb.
+      await tester.drag(_listScrollable, const Offset(0, 200));
       await tester.pumpAndSettle();
 
       await tester.longPress(tile);
@@ -319,10 +323,13 @@ void main() {
       await tester.scrollUntilVisible(
         contract,
         300,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: _listScrollable,
       );
       // Scrolling stops as soon as an edge shows; bring the whole tile in.
       await tester.ensureVisible(contract);
+      await tester.pumpAndSettle();
+      // Clear of the search bar and breadcrumb floating over the top edge.
+      await tester.drag(_listScrollable, const Offset(0, 200));
       await tester.pumpAndSettle();
       await tester.longPress(contract);
       await tester.pumpAndSettle();
@@ -337,15 +344,11 @@ void main() {
       await openFiles(tester);
       await switchToGrid(tester);
       final button = find.byTooltip('More options for Contract.pdf');
-      await tester.scrollUntilVisible(
-        button,
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.scrollUntilVisible(button, 300, scrollable: _listScrollable);
       await tester.ensureVisible(button);
       await tester.pumpAndSettle();
       // It was brought to the top edge, where the search bar floats over it.
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, 200));
+      await tester.drag(_listScrollable, const Offset(0, 200));
       await tester.pumpAndSettle();
 
       await tester.tap(button);
