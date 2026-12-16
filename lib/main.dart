@@ -9,6 +9,8 @@ const _statusBarMargin = 36.0;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  // Portrait only: the screens are laid out for an upright phone.
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   // Waits at most 3 s, and carries on as usual without a usable answer.
   final maintenance = await createMaintenanceService().check();
   runApp(
