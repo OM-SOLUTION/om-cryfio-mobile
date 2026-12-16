@@ -95,7 +95,7 @@ class SettingsScreen extends ConsumerWidget {
           _NavTile(
             icon: Icons.devices_outlined,
             title: 'Sessions',
-            onTap: soon,
+            onTap: () => context.push(AppRoutes.sessions),
           ),
           _NavTile(
             icon: Icons.lock_outline,

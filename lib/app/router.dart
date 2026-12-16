@@ -14,6 +14,7 @@ import 'package:om_cryfio/features/maintenance/application/maintenance_provider.
 import 'package:om_cryfio/features/maintenance/presentation/maintenance_screen.dart';
 import 'package:om_cryfio/features/notifications/presentation/notifications_screen.dart';
 import 'package:om_cryfio/features/settings/presentation/profile_screen.dart';
+import 'package:om_cryfio/features/settings/presentation/sessions_screen.dart';
 import 'package:om_cryfio/features/settings/presentation/settings_screen.dart';
 import 'package:om_cryfio/features/sharing/presentation/shared_screen.dart';
 
@@ -24,6 +25,7 @@ abstract final class AppRoutes {
   static const notifications = '/notifications';
   static const settings = '/settings';
   static const profile = '/settings/profile';
+  static const sessions = '/settings/sessions';
   static const login = '/login';
   static const register = '/register';
   static const starting = '/starting';
@@ -163,6 +165,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'profile',
                     builder: (context, state) => const ProfileScreen(),
+                  ),
+                  GoRoute(
+                    path: 'sessions',
+                    builder: (context, state) => const SessionsScreen(),
                   ),
                 ],
               ),
