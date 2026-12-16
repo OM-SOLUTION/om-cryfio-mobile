@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,8 +64,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   bool _hidePassword = true;
   String? _error;
 
+  /// How long the backend makes the user wait between two codes.
+  static const _resendCooldown = Duration(minutes: 1);
+
+  /// When another code may be asked for, and a tick that redraws the countdown
+  /// until then.
+  DateTime? _resendAt;
+  Timer? _resendTick;
+  bool _resending = false;
+
   @override
   void dispose() {
+    _resendTick?.cancel();
     for (final controller in [
       _email,
       _firstName,
@@ -117,8 +129,55 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       username: _username.text.trim(),
       inviteCode: _inviteCode.text.trim(),
     );
+    _startResendCooldown();
     return RegisterStep.code;
   });
+
+  /// Seconds left before another code may be asked for; 0 when it may.
+  int get _resendSecondsLeft {
+    final at = _resendAt;
+    if (at == null) return 0;
+    final left = at.difference(DateTime.now());
+    return left.isNegative ? 0 : (left.inMilliseconds / 1000).ceil();
+  }
+
+  void _startResendCooldown() {
+    _resendAt = DateTime.now().add(_resendCooldown);
+    _resendTick?.cancel();
+    _resendTick = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return timer.cancel();
+      if (_resendSecondsLeft == 0) timer.cancel();
+      setState(() {});
+    });
+  }
+
+  /// Asks the backend to email a new code; the old one stops working.
+  Future<void> _resendCode() async {
+    final pending = _pending;
+    if (pending == null || _resending || _busy) return;
+    setState(() {
+      _resending = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(registrationFlowProvider)
+          .resendVerificationCode(accountId: pending.accountId);
+      if (!mounted) return;
+      _code.clear();
+      _startResendCooldown();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('We sent a new code to ${pending.email}.')),
+        );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = registrationErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
+  }
 
   Future<void> _submitCode() => _run(_codeKey, () async {
     final flow = ref.read(registrationFlowProvider);
@@ -317,6 +376,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             loadingLabel: 'Checking…',
             loading: _busy,
             onPressed: _submitCode,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AuthLinksRow(
+            prompt: "Didn't get the code?",
+            action: _resending
+                ? 'Sending…'
+                : _resendSecondsLeft > 0
+                ? 'Resend in ${_resendSecondsLeft}s'
+                : 'Resend code',
+            onAction: _busy || _resending || _resendSecondsLeft > 0
+                ? null
+                : _resendCode,
+            alignment: WrapAlignment.center,
           ),
         ],
       ),
