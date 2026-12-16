@@ -2,8 +2,8 @@ import 'package:dio/dio.dart';
 
 import 'package:om_cryfio/core/network/api_response.dart';
 
-/// Deleting an account, as backend PR #42 (`feat/account-deletion`, not merged
-/// yet) defines it. Both calls are public: they need no token, because the
+/// Deleting an account, as backend PR #42 (merged into `release/v0.1.1`, not
+/// `main`) defines it. Both calls are public: they need no token, because the
 /// same steps run on the web page for people who no longer have the app.
 ///
 /// 1. [requestCode] emails a 6-digit code to the account. The backend always
@@ -11,7 +11,7 @@ import 'package:om_cryfio/core/network/api_response.dart';
 /// 2. [confirm] with that code schedules the deletion and signs every session
 ///    out. Logging in again before the returned date cancels it.
 ///
-/// If the backend changes the paths before it merges, change them here.
+/// If the backend changes the paths, change them here.
 final class AccountDeletionApi {
   AccountDeletionApi(this._dio);
 

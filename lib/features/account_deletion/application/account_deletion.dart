@@ -41,7 +41,7 @@ String accountDeletionErrorMessage(Object error) {
     ApiErrorCode.verificationAttemptsExceeded =>
       'Too many wrong codes. Ask for a new one.',
     ApiErrorCode.rateLimitExceeded =>
-      'Too many tries. Wait a few minutes and try again.',
+      'Too many tries. Wait a minute and try again.',
     // The endpoints are public, so a refused or unknown path means this
     // server does not have account deletion yet (backend PR #42).
     _ when const {401, 403, 404, 405}.contains(error.statusCode) =>
