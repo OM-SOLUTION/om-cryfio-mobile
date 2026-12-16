@@ -17,13 +17,21 @@ import 'package:om_cryfio/ui/widgets/status_banner.dart';
 /// Signs the user in. On success the session becomes authenticated and the
 /// router moves to the app by itself, so this screen never navigates.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, this.initialEmail, this.onCreateAccount});
+  const LoginScreen({
+    super.key,
+    this.initialEmail,
+    this.onCreateAccount,
+    this.onBack,
+  });
 
   /// Filled in the email field, for example right after registration.
   final String? initialEmail;
 
   /// Opens the registration screens. Without it, there is no link to them.
   final VoidCallback? onCreateAccount;
+
+  /// Goes back to the welcome page. Without it there is no back arrow.
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -107,9 +115,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final notice = _notice(ref.watch(sessionStateProvider).value);
 
     return AuthScaffold(
-      titleLead: 'Your Files,',
-      titleAccent: 'Safe & Private',
-      subtitle: 'Log in to continue',
+      titleLead: 'Welcome',
+      titleAccent: 'Back',
+      subtitle: 'Log in to open your files.',
+      onBack: _signingIn ? null : widget.onBack,
+      topGap: 0.06,
+      bottom: AuthLinksRow(
+        prompt: "Don't have an account?",
+        action: 'Sign up',
+        onAction: _signingIn ? null : widget.onCreateAccount,
+        alignment: WrapAlignment.center,
+      ),
       children: [
         if (_error != null) ...[
           StatusBanner(message: _error!, kind: StatusKind.error),
@@ -167,7 +183,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ? 'Enter your password.'
                       : null,
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: AuthLink(
+                    label: 'Forgot password?',
+                    quiet: true,
+                    onPressed: _signingIn
+                        ? null
+                        : () => showComingSoon(context),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
                 DarkPillButton(
                   label: 'Log in',
                   loadingLabel: 'Logging in…',
@@ -177,14 +203,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ],
             ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        AuthLinksRow(
-          prompt: "Don't have an account?",
-          action: 'Sign up',
-          onAction: _signingIn ? null : widget.onCreateAccount,
-          trailing: 'Forgot password?',
-          onTrailing: _signingIn ? null : () => showComingSoon(context),
         ),
       ],
     );

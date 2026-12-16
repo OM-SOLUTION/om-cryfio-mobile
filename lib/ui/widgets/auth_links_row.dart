@@ -14,6 +14,7 @@ class AuthLinksRow extends StatelessWidget {
     required this.onAction,
     this.trailing,
     this.onTrailing,
+    this.alignment = WrapAlignment.spaceBetween,
   });
 
   final String prompt;
@@ -24,22 +25,17 @@ class AuthLinksRow extends StatelessWidget {
   final String? trailing;
   final VoidCallback? onTrailing;
 
+  /// Where the pieces sit on the line; centered for a line pinned to the
+  /// bottom of a screen.
+  final WrapAlignment alignment;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final small = theme.textTheme.bodySmall;
 
-    ButtonStyle linkStyle(Color color) => TextButton.styleFrom(
-      foregroundColor: color,
-      textStyle: small?.copyWith(fontWeight: FontWeight.w600),
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      minimumSize: const Size(0, 48),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    );
-
     return Wrap(
-      alignment: WrapAlignment.spaceBetween,
+      alignment: alignment,
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: AppSpacing.sm,
       children: [
@@ -49,23 +45,57 @@ class AuthLinksRow extends StatelessWidget {
             Flexible(
               child: Text(
                 prompt,
-                style: small?.copyWith(color: scheme.onSurfaceVariant),
+                style: small?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-            TextButton(
-              onPressed: onAction,
-              style: linkStyle(scheme.primary),
-              child: Text(action),
-            ),
+            AuthLink(label: action, onPressed: onAction),
           ],
         ),
         if (trailing != null)
-          TextButton(
-            onPressed: onTrailing,
-            style: linkStyle(scheme.onSurfaceVariant),
-            child: Text(trailing!),
-          ),
+          AuthLink(label: trailing!, onPressed: onTrailing, quiet: true),
       ],
+    );
+  }
+}
+
+/// A text link of the sign-in screens, such as "Sign up" or "Forgot
+/// password?": small bold text, in the accent color or, when [quiet], in the
+/// softer text color. Its touch area is 48 high whatever the text size.
+class AuthLink extends StatelessWidget {
+  const AuthLink({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.quiet = false,
+  });
+
+  final String label;
+
+  /// Null draws it disabled.
+  final VoidCallback? onPressed;
+
+  /// For a secondary link next to the main one.
+  final bool quiet;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: quiet ? scheme.onSurfaceVariant : scheme.primary,
+        textStyle: theme.textTheme.bodySmall?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        minimumSize: const Size(0, 48),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Text(label),
     );
   }
 }

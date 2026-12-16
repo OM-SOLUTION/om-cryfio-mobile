@@ -16,6 +16,7 @@ import 'package:om_cryfio/features/auth/application/session_providers.dart';
 import 'package:om_cryfio/features/auth/application/session_service.dart';
 import 'package:om_cryfio/features/auth/data/datasources/auth_api.dart';
 import 'package:om_cryfio/features/auth/presentation/login_screen.dart';
+import 'package:om_cryfio/features/auth/presentation/welcome_screen.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
 import 'package:om_cryfio/ui/widgets/expanding_nav_bar.dart';
@@ -57,8 +58,9 @@ void main() {
 
   group('authRedirect', () {
     test('signed-out users only get the login and register screens', () {
-      expect(authRedirect(AuthGate.signedOut, '/files'), AppRoutes.login);
-      expect(authRedirect(AuthGate.signedOut, '/settings'), AppRoutes.login);
+      expect(authRedirect(AuthGate.signedOut, '/files'), AppRoutes.welcome);
+      expect(authRedirect(AuthGate.signedOut, '/settings'), AppRoutes.welcome);
+      expect(authRedirect(AuthGate.signedOut, AppRoutes.welcome), isNull);
       expect(authRedirect(AuthGate.signedOut, AppRoutes.login), isNull);
       expect(authRedirect(AuthGate.signedOut, AppRoutes.register), isNull);
     });
@@ -162,18 +164,26 @@ void main() {
       expect(find.byType(ExpandingNavBar), findsNothing);
 
       states.add(const SessionState(phase: SessionPhase.signedOut));
-      await tester.pumpAndSettle();
-      expect(find.byType(LoginScreen), findsOneWidget);
+      // Let the route change finish.
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(WelcomeScreen), findsOneWidget);
       expect(find.byType(ExpandingNavBar), findsNothing);
 
+      await tester.tap(find.text('Log in'));
+      // Let the route change finish.
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(LoginScreen), findsOneWidget);
+
       states.add(const SessionState(phase: SessionPhase.authenticated));
-      await tester.pumpAndSettle();
+      // Let the route change finish.
+      await tester.pump(const Duration(seconds: 1));
       expect(find.byType(LoginScreen), findsNothing);
       expect(find.widgetWithText(AppBar, 'My files'), findsOneWidget);
 
       states.add(const SessionState(phase: SessionPhase.signedOut));
-      await tester.pumpAndSettle();
-      expect(find.byType(LoginScreen), findsOneWidget);
+      // Let the route change finish.
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(WelcomeScreen), findsOneWidget);
       expect(find.byType(ExpandingNavBar), findsNothing);
     });
 
@@ -244,8 +254,9 @@ void main() {
 
       expect(find.text('OM-Cryfio'), findsNothing);
       expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
-      expect(find.text('Your Files,'), findsOneWidget);
-      expect(find.text('Safe & Private'), findsOneWidget);
+      expect(find.textContaining('Welcome'), findsOneWidget);
+      expect(find.byTooltip('Back'), findsNothing);
+      expect(find.text('Safe & Private'), findsNothing);
       expect(find.text('Skip'), findsNothing);
       expect(find.textContaining('Google'), findsNothing);
       expect(find.text('Or'), findsNothing);
@@ -283,10 +294,10 @@ void main() {
 
         await pumpLogin(tester, sessionRejectingWith(401));
 
-        // Not squeezed by the empty space for the illustration: it can use the
-        // whole content width (the screen minus 24 padding on each side).
+        // The headline can use the whole content width (the screen minus 24
+        // padding on each side).
         final room = tester
-            .renderObject<RenderBox>(find.text('Safe & Private'))
+            .renderObject<RenderBox>(find.textContaining('Welcome'))
             .constraints
             .maxWidth;
         expect(room, width - 48);
