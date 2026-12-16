@@ -36,7 +36,7 @@ class SearchField extends StatelessWidget {
       child: PillSurface(
         child: Row(
           children: [
-            const SizedBox(width: AppSpacing.md - 2),
+            const SizedBox(width: AppSpacing.gap14),
             Icon(Icons.search, size: 22, color: scheme.onSurfaceVariant),
             const SizedBox(width: AppSpacing.sm),
             Expanded(

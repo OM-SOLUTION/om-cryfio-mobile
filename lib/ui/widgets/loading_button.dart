@@ -30,7 +30,7 @@ class LoadingButton extends StatelessWidget {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
-                const SizedBox(width: AppSpacing.md - 4),
+                const SizedBox(width: AppSpacing.gap12),
                 Flexible(child: Text(loadingLabel ?? label)),
               ],
             )

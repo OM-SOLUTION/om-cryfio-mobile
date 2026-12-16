@@ -147,7 +147,7 @@ class _Leading extends StatelessWidget {
                   ? scheme.onSurface
                   : scheme.onSurface.withValues(alpha: 0.38),
             ),
-            const SizedBox(width: AppSpacing.sm + 2),
+            const SizedBox(width: AppSpacing.gap10),
             SizedBox(
               height: 16,
               child: VerticalDivider(
@@ -156,7 +156,7 @@ class _Leading extends StatelessWidget {
                 color: scheme.outlineVariant,
               ),
             ),
-            const SizedBox(width: AppSpacing.sm + 2),
+            const SizedBox(width: AppSpacing.gap10),
           ],
         ),
       ),
