@@ -259,14 +259,14 @@ class FileGridTile extends StatelessWidget {
                                     children: [
                                       MiddleEllipsisText(
                                         name,
-                                        style: theme.textTheme.titleMedium
+                                        style: theme.textTheme.titleMedium,
                                       ),
                                       if (subtitle != null)
                                         Text(
                                           subtitle,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: theme.textTheme.bodySmall
+                                          style: theme.textTheme.bodySmall,
                                         ),
                                     ],
                                   ),
@@ -277,7 +277,8 @@ class FileGridTile extends StatelessWidget {
                                     data: theme.copyWith(
                                       iconButtonTheme: IconButtonThemeData(
                                         style: IconButton.styleFrom(
-                                          foregroundColor: theme.colorScheme.onSurface,
+                                          foregroundColor:
+                                              theme.colorScheme.onSurface,
                                         ),
                                       ),
                                     ),

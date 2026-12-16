@@ -8,6 +8,8 @@ import 'package:om_cryfio/app/app.dart';
 import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/features/auth/application/logout_flow_providers.dart';
 import 'package:om_cryfio/features/auth/application/session_service.dart';
+import 'package:om_cryfio/features/settings/application/account_profile_providers.dart';
+import 'package:om_cryfio/features/settings/domain/account_profile.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
 import 'package:om_cryfio/ui/widgets/expanding_nav_bar.dart';
 
@@ -25,6 +27,18 @@ void main() {
         overrides: [
           authGateProvider.overrideWithValue(AuthGate.signedIn),
           filesRepositoryProvider.overrideWithValue(SampleFilesRepository()),
+          // Settings shows the profile; no backend here.
+          accountProfileProvider.overrideWithValue(
+            const AsyncData(
+              AccountProfile(
+                firstName: 'Sara',
+                lastName: 'Idrissi',
+                email: 'sara@example.com',
+                usedBytes: 1000,
+                quotaBytes: 5000,
+              ),
+            ),
+          ),
           logoutFlowProvider.overrideWithValue(() async {
             logoutCalls++;
             return const LogoutResult(

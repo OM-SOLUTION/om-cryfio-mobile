@@ -111,7 +111,8 @@ class AnchoredMenu<T> extends StatelessWidget {
                 children: [
                   for (final item in items) ...[
                     if (item.dividerBefore)
-                      const Divider(height: AppSpacing.md + 1),
+                      // A 1 px line with room above and below.
+                      const Divider(height: 2 * AppSpacing.sm + 1),
                     _MenuRow<T>(item: item),
                   ],
                 ],
@@ -148,7 +149,7 @@ class _MenuRow<T> extends StatelessWidget {
             child: Row(
               children: [
                 ExcludeSemantics(child: Icon(item.icon, color: color)),
-                const SizedBox(width: AppSpacing.md - 4),
+                const SizedBox(width: AppSpacing.gap12),
                 Flexible(
                   child: Text(
                     item.label,

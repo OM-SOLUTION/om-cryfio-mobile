@@ -35,7 +35,7 @@ class AttachmentChip extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm + 2,
+            horizontal: AppSpacing.gap10,
             vertical: 4,
           ),
           child: Row(

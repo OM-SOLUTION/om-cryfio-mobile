@@ -12,6 +12,7 @@ final class AccountInfo {
     required this.firstName,
     required this.lastName,
     required this.quotaBytes,
+    this.usedBytes = 0,
     this.username,
   });
 
@@ -24,6 +25,7 @@ final class AccountInfo {
       lastName: json['lastName'] as String,
       username: username == null || username.isEmpty ? null : username,
       quotaBytes: (json['quotaBytes'] as num).toInt(),
+      usedBytes: (json['usedBytes'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -33,6 +35,10 @@ final class AccountInfo {
   final String lastName;
   final String? username;
   final int quotaBytes;
+
+  /// The encrypted bytes of the account's files that count against
+  /// [quotaBytes].
+  final int usedBytes;
 }
 
 /// The account's public identity key and its encrypted private key backup,

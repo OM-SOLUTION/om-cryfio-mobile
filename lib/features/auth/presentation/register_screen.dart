@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import 'package:om_cryfio/features/auth/data/datasources/registration_api.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/auth_links_row.dart';
 import 'package:om_cryfio/ui/widgets/auth_scaffold.dart';
+import 'package:om_cryfio/ui/widgets/code_input.dart';
 import 'package:om_cryfio/ui/widgets/dark_pill_button.dart';
 import 'package:om_cryfio/ui/widgets/pill_text_field.dart';
 import 'package:om_cryfio/ui/widgets/status_banner.dart';
@@ -23,6 +26,7 @@ class RegisterScreen extends ConsumerStatefulWidget {
     super.key,
     required this.onBackToLogin,
     this.onFinished,
+    this.onBack,
   });
 
   /// Leaves the registration without creating an account.
@@ -30,6 +34,10 @@ class RegisterScreen extends ConsumerStatefulWidget {
 
   /// Called with the new account's email once registration is complete.
   final ValueChanged<String>? onFinished;
+
+  /// The back arrow and the system back button: returns to the welcome page.
+  /// Without it they do the same as [onBackToLogin].
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -56,8 +64,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   bool _hidePassword = true;
   String? _error;
 
+  /// How long the backend makes the user wait between two codes.
+  static const _resendCooldown = Duration(minutes: 1);
+
+  /// When another code may be asked for, and a tick that redraws the countdown
+  /// until then.
+  DateTime? _resendAt;
+  Timer? _resendTick;
+  bool _resending = false;
+
   @override
   void dispose() {
+    _resendTick?.cancel();
     for (final controller in [
       _email,
       _firstName,
@@ -111,8 +129,55 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       username: _username.text.trim(),
       inviteCode: _inviteCode.text.trim(),
     );
+    _startResendCooldown();
     return RegisterStep.code;
   });
+
+  /// Seconds left before another code may be asked for; 0 when it may.
+  int get _resendSecondsLeft {
+    final at = _resendAt;
+    if (at == null) return 0;
+    final left = at.difference(DateTime.now());
+    return left.isNegative ? 0 : (left.inMilliseconds / 1000).ceil();
+  }
+
+  void _startResendCooldown() {
+    _resendAt = DateTime.now().add(_resendCooldown);
+    _resendTick?.cancel();
+    _resendTick = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return timer.cancel();
+      if (_resendSecondsLeft == 0) timer.cancel();
+      setState(() {});
+    });
+  }
+
+  /// Asks the backend to email a new code; the old one stops working.
+  Future<void> _resendCode() async {
+    final pending = _pending;
+    if (pending == null || _resending || _busy) return;
+    setState(() {
+      _resending = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(registrationFlowProvider)
+          .resendVerificationCode(accountId: pending.accountId);
+      if (!mounted) return;
+      _code.clear();
+      _startResendCooldown();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('We sent a new code to ${pending.email}.')),
+        );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = registrationErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
+  }
 
   Future<void> _submitCode() => _run(_codeKey, () async {
     final flow = ref.read(registrationFlowProvider);
@@ -135,6 +200,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return RegisterStep.done;
   });
 
+  void _leave() => (widget.onBack ?? widget.onBackToLogin)();
+
   @override
   Widget build(BuildContext context) {
     final (lead, accent, subtitle) = switch (_step) {
@@ -152,12 +219,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !_busy) widget.onBackToLogin();
+        if (!didPop && !_busy) _leave();
       },
       child: AuthScaffold(
         titleLead: lead,
         titleAccent: accent,
         subtitle: subtitle,
+        onBack: _busy ? null : _leave,
+        backdropVariant: 1,
+        topGap: 0,
+        bottom: _step == RegisterStep.done
+            ? null
+            : AuthLinksRow(
+                prompt: 'Already have an account?',
+                action: 'Log in',
+                onAction: _busy ? null : widget.onBackToLogin,
+                alignment: WrapAlignment.center,
+              ),
         children: [
           if (_error != null) ...[
             StatusBanner(message: _error!, kind: StatusKind.error),
@@ -169,14 +247,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             RegisterStep.password => _passwordForm(),
             RegisterStep.done => _doneView(),
           },
-          if (_step != RegisterStep.done) ...[
-            const SizedBox(height: AppSpacing.sm),
-            AuthLinksRow(
-              prompt: 'Already have an account?',
-              action: 'Log in',
-              onAction: _busy ? null : widget.onBackToLogin,
-            ),
-          ],
         ],
       ),
     );
@@ -201,7 +271,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               autocorrect: false,
               validator: RegistrationRules.email,
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.gap10),
             PillTextField(
               label: 'First name',
               hint: 'Ana',
@@ -214,7 +284,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               validator: (value) =>
                   RegistrationRules.name(value, label: 'first name'),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.gap10),
             PillTextField(
               label: 'Last name',
               hint: 'Lopez',
@@ -227,11 +297,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               validator: (value) =>
                   RegistrationRules.name(value, label: 'last name'),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.gap10),
             PillTextField(
               label: 'Username (optional)',
               hint: 'ana_99',
-              helperText: 'Letters, numbers and underscores',
               icon: Icons.alternate_email,
               controller: _username,
               enabled: !_busy,
@@ -240,12 +309,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               enableSuggestions: false,
               validator: RegistrationRules.username,
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.gap10),
             // Production only lets invited people register; a server that is
             // not invite-only ignores it.
             PillTextField(
               label: 'Invite code (optional)',
-              hint: 'From the person who invited you',
+              hint: 'From who invited you',
               icon: Icons.confirmation_number_outlined,
               controller: _inviteCode,
               enabled: !_busy,
@@ -260,7 +329,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               onFieldSubmitted: (_) => _submitDetails(),
               validator: RegistrationRules.inviteCode,
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             DarkPillButton(
               label: 'Continue',
               loadingLabel: 'Sending the code…',
@@ -281,34 +350,45 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'We sent a ${RegistrationRules.codeLength}-digit code to '
-            '${_pending?.email ?? _email.text.trim()}.',
+          Text.rich(
+            TextSpan(
+              text: 'We sent a ${RegistrationRules.codeLength}-digit code to ',
+              children: [
+                TextSpan(
+                  text: _pending?.email ?? _email.text.trim(),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.md),
-          PillTextField(
-            label: 'Code',
-            hint: '123456',
-            icon: Icons.pin_outlined,
+          CodeInput(
             controller: _code,
+            length: RegistrationRules.codeLength,
             enabled: !_busy,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.done,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(RegistrationRules.codeLength),
-            ],
-            onFieldSubmitted: (_) => _submitCode(),
+            onSubmitted: (_) => _submitCode(),
             validator: RegistrationRules.code,
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.md),
           DarkPillButton(
             label: 'Verify email',
             loadingLabel: 'Checking…',
             loading: _busy,
             onPressed: _submitCode,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AuthLinksRow(
+            prompt: "Didn't get the code?",
+            action: _resending
+                ? 'Sending…'
+                : _resendSecondsLeft > 0
+                ? 'Resend in ${_resendSecondsLeft}s'
+                : 'Resend code',
+            onAction: _busy || _resending || _resendSecondsLeft > 0
+                ? null
+                : _resendCode,
+            alignment: WrapAlignment.center,
           ),
         ],
       ),
@@ -367,7 +447,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               validator: (value) =>
                   RegistrationRules.confirmation(value, _password.text),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             DarkPillButton(
               label: 'Create account',
               loadingLabel: 'Creating your keys…',
@@ -388,7 +468,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           message: 'Your account is ready. Log in to open your files.',
           kind: StatusKind.success,
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.md),
         DarkPillButton(
           label: 'Log in',
           onPressed: () => (widget.onFinished ?? (_) => widget.onBackToLogin())(

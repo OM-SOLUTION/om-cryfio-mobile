@@ -1,6 +1,5 @@
-/// Who is signed in and how much storage they have: what
-/// `GET /api/v1/account/me` will return once the backend has it (see
-/// `backend-issue-account-me.md`).
+/// Who is signed in and how much storage they have, from
+/// `GET /api/v1/account/profile`.
 class AccountProfile {
   const AccountProfile({
     required this.firstName,
@@ -18,7 +17,8 @@ class AccountProfile {
   /// Optional: not everyone picks one at registration.
   final String? username;
 
-  /// Encrypted bytes stored, and the most the account may store.
+  /// Encrypted bytes stored (a little more than the files' own sizes), and the
+  /// most the account may store.
   final int usedBytes;
   final int quotaBytes;
 

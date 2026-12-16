@@ -8,6 +8,16 @@ abstract final class AppSpacing {
   static const double md = 16;
   static const double lg = 24;
   static const double xl = 32;
+
+  // Steps between the ones above, for tight spots: the gap beside an icon or
+  // an avatar, between stacked form fields, inside a pill button. Named by
+  // their size, so screens use a step of the scale instead of adding numbers
+  // to one.
+  static const double gap6 = 6;
+  static const double gap10 = 10;
+  static const double gap12 = 12;
+  static const double gap14 = 14;
+  static const double gap20 = 20;
 }
 
 abstract final class AppRadius {
@@ -174,11 +184,15 @@ class FolderColors extends ThemeExtension<FolderColors> {
 /// The place to change the app's main colors.
 abstract final class AppColors {
   // Raw brand palette only
-  static const navy  = Color(0xFF10214B);
-  static const gold  = Color(0xFFD7BD88);
+  static const navy = Color(0xFF10214B);
+  static const gold = Color(0xFFD7BD88);
   static const taupe = Color(0xFFD0C3BA);
   static const cream = Color(0xFFEBE7E1);
-  static const pink  = Color(0xFFD65780);
+  static const pink = Color(0xFFD65780);
+
+  /// Neutral near-black for large headlines on the light theme, where the
+  /// navy text color would look too blue.
+  static const ink = Color(0xFF1A1A1A);
 
   static ColorScheme scheme(Brightness b) {
     ColorScheme from(Color c) =>
@@ -186,17 +200,20 @@ abstract final class AppColors {
 
     final p = from(pink), n = from(navy), g = from(gold);
     final light = b == Brightness.light;
+    // Navy suits the light theme beside the pink; the dark theme uses the gold
+    // family for the secondary colors and for tinting its neutrals instead.
+    final base = light ? n : g;
 
     return p.copyWith(
-      // Primary = pink
-      primary: light ? pink : p.primary,
-      onPrimary: light ? Colors.white : p.onPrimary,
+      // Primary = the brand pink in both themes
+      primary: pink,
+      onPrimary: Colors.white,
 
-      // Secondary = navy family
-      secondary: n.primary,
-      onSecondary: n.onPrimary,
-      secondaryContainer: n.primaryContainer,
-      onSecondaryContainer: n.onPrimaryContainer,
+      // Secondary = navy family (gold in the dark theme)
+      secondary: base.primary,
+      onSecondary: base.onPrimary,
+      secondaryContainer: base.primaryContainer,
+      onSecondaryContainer: base.onPrimaryContainer,
 
       // Tertiary = gold family
       tertiary: g.primary,
@@ -204,17 +221,25 @@ abstract final class AppColors {
       tertiaryContainer: g.primaryContainer,
       onTertiaryContainer: g.onPrimaryContainer,
 
-      // Neutrals: cream/taupe ladder in light, navy-tinted in dark
-      surface: light ? cream : n.surface,
-      onSurface: light ? navy : n.onSurface,
-      onSurfaceVariant: n.onSurfaceVariant,
-      outline: n.outline,
-      outlineVariant: light ? taupe : n.outlineVariant,
-      surfaceContainerLowest: light ? Colors.white : n.surfaceContainerLowest,
-      surfaceContainerLow: light ? const Color(0xFFF3F0EB) : n.surfaceContainerLow,
-      surfaceContainer: light ? const Color(0xFFEDE9E3) : n.surfaceContainer,
-      surfaceContainerHigh: light ? const Color(0xFFE3DDD5) : n.surfaceContainerHigh,
-      surfaceContainerHighest: light ? taupe : n.surfaceContainerHighest,
+      // Neutrals: cream/taupe ladder in light, gold-tinted in dark
+      surface: light ? cream : base.surface,
+      // Cream in the dark theme too, so text and the main buttons are not
+      // tinted (a tinted seed would tint them).
+      onSurface: light ? navy : cream,
+      onSurfaceVariant: base.onSurfaceVariant,
+      outline: base.outline,
+      outlineVariant: light ? taupe : base.outlineVariant,
+      surfaceContainerLowest: light
+          ? Colors.white
+          : base.surfaceContainerLowest,
+      surfaceContainerLow: light
+          ? const Color(0xFFF3F0EB)
+          : base.surfaceContainerLow,
+      surfaceContainer: light ? const Color(0xFFEDE9E3) : base.surfaceContainer,
+      surfaceContainerHigh: light
+          ? const Color(0xFFE3DDD5)
+          : base.surfaceContainerHigh,
+      surfaceContainerHighest: light ? taupe : base.surfaceContainerHighest,
     );
   }
 }

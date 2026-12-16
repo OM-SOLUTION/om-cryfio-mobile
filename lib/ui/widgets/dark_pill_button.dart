@@ -14,6 +14,14 @@ class DarkPillButton extends StatelessWidget {
     this.loadingLabel,
   });
 
+  /// Height and padding, shared with the outlined pill next to it on the
+  /// welcome page so the two match.
+  static const height = 52.0;
+  static const padding = EdgeInsets.symmetric(
+    horizontal: AppSpacing.gap20,
+    vertical: AppSpacing.gap12,
+  );
+
   final String label;
   final VoidCallback? onPressed;
   final bool loading;
@@ -22,9 +30,11 @@ class DarkPillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Near-black on a light theme, near-white on a dark one.
-    final background = scheme.onSurface;
-    final foreground = scheme.surface;
+    // Navy (the text color) on a light theme; the gold tertiary color on a dark
+    // one, with dark text on it.
+    final dark = scheme.brightness == Brightness.dark;
+    final background = dark ? scheme.tertiary : scheme.onSurface;
+    final foreground = dark ? scheme.onTertiary : scheme.surface;
 
     return FilledButton(
       onPressed: loading ? null : onPressed,
@@ -33,11 +43,8 @@ class DarkPillButton extends StatelessWidget {
         foregroundColor: foreground,
         disabledBackgroundColor: background.withValues(alpha: 0.7),
         disabledForegroundColor: foreground,
-        minimumSize: const Size.fromHeight(52),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg - 4,
-          vertical: AppSpacing.sm + 4,
-        ),
+        minimumSize: const Size.fromHeight(height),
+        padding: padding,
         shape: const StadiumBorder(),
         alignment: Alignment.centerLeft,
       ),

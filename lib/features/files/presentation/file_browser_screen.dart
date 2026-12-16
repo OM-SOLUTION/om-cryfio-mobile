@@ -64,31 +64,8 @@ class FileBrowserScreen extends ConsumerWidget {
     } else if (item.isFolder) {
       context.push('${AppRoutes.files}/folder/$id', extra: item.name);
     } else {
-      _openFile(context, ref, id, item.name);
+      downloadAndOpen(context, id: id, name: item.name);
     }
-  }
-
-  /// Opens the encryption key, then downloads the file, decrypts it and hands it to an app that opens it.
-  Future<void> _openFile(
-    BuildContext context,
-    WidgetRef ref,
-    String id,
-    String name,
-  ) async {
-    if (ref.read(downloadTrackerProvider)?.active ?? false) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Wait for the current download to finish.'),
-        ),
-      );
-      return;
-    }
-    final key = await ensureFileKey(context, ref);
-    // The ref of a screen that was closed meanwhile can no longer be read.
-    if (key == null || !context.mounted) return;
-    await ref
-        .read(downloadTrackerProvider.notifier)
-        .start(resourceId: id, name: name, key: key);
   }
 
   /// Opens the encryption key, lets the
@@ -103,7 +80,7 @@ class FileBrowserScreen extends ConsumerWidget {
       return;
     }
 
-    final key = await ensureFileKey(context, ref);
+    final key = await ensureFileKey(context);
     if (key == null || !context.mounted) return;
 
     final file = await ref.read(filePickerProvider).pick();
@@ -441,7 +418,8 @@ class _GridBody extends ConsumerWidget {
               // of the Add button and of the bottom bar the grid runs under.
               SliverToBoxAdapter(
                 child: SizedBox(
-                  height: _bottomClearance + MediaQuery.paddingOf(context).bottom,
+                  height:
+                      _bottomClearance + MediaQuery.paddingOf(context).bottom,
                 ),
               ),
             ],

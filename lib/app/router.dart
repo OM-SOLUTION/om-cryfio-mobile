@@ -8,20 +8,26 @@ import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/features/auth/presentation/login_screen.dart';
 import 'package:om_cryfio/features/auth/presentation/register_screen.dart';
 import 'package:om_cryfio/features/auth/presentation/session_status_screens.dart';
+import 'package:om_cryfio/features/auth/presentation/welcome_screen.dart';
 import 'package:om_cryfio/features/files/presentation/file_browser_screen.dart';
+import 'package:om_cryfio/features/files/presentation/recycle_bin_screen.dart';
 import 'package:om_cryfio/features/maintenance/application/maintenance_provider.dart';
 import 'package:om_cryfio/features/maintenance/presentation/maintenance_screen.dart';
 import 'package:om_cryfio/features/notifications/presentation/notifications_screen.dart';
 import 'package:om_cryfio/features/settings/presentation/profile_screen.dart';
+import 'package:om_cryfio/features/settings/presentation/sessions_screen.dart';
 import 'package:om_cryfio/features/settings/presentation/settings_screen.dart';
 import 'package:om_cryfio/features/sharing/presentation/shared_screen.dart';
 
 abstract final class AppRoutes {
   static const files = '/files';
+  static const recycleBin = '/files/recycle-bin';
   static const shared = '/shared';
   static const notifications = '/notifications';
   static const settings = '/settings';
   static const profile = '/settings/profile';
+  static const sessions = '/settings/sessions';
+  static const welcome = '/welcome';
   static const login = '/login';
   static const register = '/register';
   static const starting = '/starting';
@@ -42,10 +48,15 @@ String? authRedirect(AuthGate gate, String location) {
     case AuthGate.unavailable:
       return location == AppRoutes.unavailable ? null : AppRoutes.unavailable;
     case AuthGate.signedOut:
-      const signedOutScreens = {AppRoutes.login, AppRoutes.register};
-      return signedOutScreens.contains(location) ? null : AppRoutes.login;
+      const signedOutScreens = {
+        AppRoutes.welcome,
+        AppRoutes.login,
+        AppRoutes.register,
+      };
+      return signedOutScreens.contains(location) ? null : AppRoutes.welcome;
     case AuthGate.signedIn:
       const authOnly = {
+        AppRoutes.welcome,
         AppRoutes.login,
         AppRoutes.register,
         AppRoutes.starting,
@@ -86,17 +97,29 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const MaintenanceScreen(),
       ),
       GoRoute(
+        path: AppRoutes.welcome,
+        builder: (context, state) => WelcomeScreen(
+          onLogin: () => context.push(AppRoutes.login),
+          onRegister: () => context.push(AppRoutes.register),
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => LoginScreen(
           initialEmail: state.extra as String?,
-          onCreateAccount: () => context.go(AppRoutes.register),
+          onCreateAccount: () => context.pushReplacement(AppRoutes.register),
+          onBack: () =>
+              context.canPop() ? context.pop() : context.go(AppRoutes.welcome),
         ),
       ),
       GoRoute(
         path: AppRoutes.register,
         builder: (context, state) => RegisterScreen(
-          onBackToLogin: () => context.go(AppRoutes.login),
-          onFinished: (email) => context.go(AppRoutes.login, extra: email),
+          onBackToLogin: () => context.pushReplacement(AppRoutes.login),
+          onFinished: (email) =>
+              context.pushReplacement(AppRoutes.login, extra: email),
+          onBack: () =>
+              context.canPop() ? context.pop() : context.go(AppRoutes.welcome),
         ),
       ),
       GoRoute(
@@ -128,6 +151,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                           : 'Folder',
                     ),
                   ),
+                  GoRoute(
+                    path: 'recycle-bin',
+                    builder: (context, state) => const RecycleBinScreen(),
+                  ),
                 ],
               ),
             ],
@@ -157,6 +184,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'profile',
                     builder: (context, state) => const ProfileScreen(),
+                  ),
+                  GoRoute(
+                    path: 'sessions',
+                    builder: (context, state) => const SessionsScreen(),
                   ),
                 ],
               ),

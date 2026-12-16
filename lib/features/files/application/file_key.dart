@@ -20,7 +20,11 @@ final class FileKey {
 /// [identityProvider] does not retry by itself, so one failure (no network, a
 /// 503 during maintenance) would stay until the app restarts. A provider found
 /// in error is loaded again once before giving up.
-Future<FileKey?> ensureFileKey(BuildContext context, WidgetRef ref) async {
+///
+/// It reads the app's providers, not a screen's, so it carries on if the
+/// screen that asked closes meanwhile.
+Future<FileKey?> ensureFileKey(BuildContext context) async {
+  final ref = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.of(context);
   void say(String text) =>
       messenger.showSnackBar(SnackBar(content: Text(text)));
@@ -35,7 +39,7 @@ Future<FileKey?> ensureFileKey(BuildContext context, WidgetRef ref) async {
       final account = await ref.read(currentAccountProvider.future);
       return FileKey(identity: identity, accountId: account.accountId);
     } catch (_) {
-      if (attempt >= 2 || !context.mounted) {
+      if (attempt >= 2) {
         say('Could not open your key. Check your connection and try again.');
         return null;
       }

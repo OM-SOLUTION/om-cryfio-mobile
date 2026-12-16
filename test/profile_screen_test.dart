@@ -89,7 +89,7 @@ void main() {
     addTearDown(tester.view.reset);
     return tester.pumpWidget(
       ProviderScope(
-        overrides: [accountProfileProvider.overrideWithValue(profile)],
+        overrides: [accountProfileProvider.overrideWithValue(AsyncData(profile))],
         child: MaterialApp(
           theme: AppTheme.light(),
           home: const ProfileScreen(),
@@ -157,7 +157,7 @@ void main() {
       ProviderScope(
         overrides: [
           authGateProvider.overrideWithValue(AuthGate.signedIn),
-          accountProfileProvider.overrideWithValue(withUsername),
+          accountProfileProvider.overrideWithValue(AsyncData(withUsername)),
         ],
         child: const OmCryfioApp(),
       ),

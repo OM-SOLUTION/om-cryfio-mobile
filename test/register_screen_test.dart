@@ -10,6 +10,7 @@ import 'package:om_cryfio/features/auth/application/registration_rules.dart';
 import 'package:om_cryfio/features/auth/data/datasources/registration_api.dart';
 import 'package:om_cryfio/features/auth/presentation/register_screen.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
+import 'package:om_cryfio/ui/widgets/code_input.dart';
 import 'package:om_cryfio/ui/widgets/pill_text_field.dart';
 
 /// Answers the three registration requests and remembers what was sent.
@@ -189,15 +190,24 @@ void main() {
       await tester.enterText(field('Username (optional)'), 'ana_99');
     }
 
+    final codeField = find.descendant(
+      of: find.byType(CodeInput),
+      matching: find.byType(TextField),
+    );
+
     Future<void> goToCodeStep(WidgetTester tester) async {
       await fillDetails(tester);
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Continue'));
       await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
       await tester.pumpAndSettle();
     }
 
     Future<void> goToPasswordStep(WidgetTester tester) async {
       await goToCodeStep(tester);
-      await tester.enterText(field('Code'), '123456');
+      await tester.enterText(codeField, '123456');
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Verify email'),
+      );
       await tester.tap(find.widgetWithText(FilledButton, 'Verify email'));
       await tester.pumpAndSettle();
     }
@@ -214,6 +224,7 @@ void main() {
     ) async {
       await pumpRegister(tester);
 
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Continue'));
       await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
       await tester.pumpAndSettle();
 
@@ -235,7 +246,7 @@ void main() {
         'lastName': 'Lopez',
         'username': 'ana_99',
       });
-      expect(find.text('Check Your'), findsOneWidget);
+      expect(find.textContaining('Check Your'), findsOneWidget);
       expect(find.textContaining('ana@example.com'), findsOneWidget);
     });
 
@@ -245,7 +256,7 @@ void main() {
       await goToCodeStep(tester);
 
       expect(find.text('Email already registered'), findsOneWidget);
-      expect(find.text('Create Your'), findsOneWidget);
+      expect(find.textContaining('Create Your'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Continue'), findsOneWidget);
     });
 
@@ -257,19 +268,17 @@ void main() {
       await goToPasswordStep(tester);
 
       expect(find.text('Verification code is invalid'), findsOneWidget);
-      expect(find.text('Check Your'), findsOneWidget);
+      expect(find.textContaining('Check Your'), findsOneWidget);
     });
 
     testWidgets('the code field only takes six digits', (tester) async {
       await pumpRegister(tester);
       await goToCodeStep(tester);
 
-      await tester.enterText(field('Code'), '12ab3456789');
+      await tester.enterText(codeField, '12ab3456789');
       await tester.pump();
 
-      final code = tester.widget<TextField>(
-        find.descendant(of: field('Code'), matching: find.byType(TextField)),
-      );
+      final code = tester.widget<TextField>(codeField);
       expect(code.controller!.text, '123456');
     });
 
@@ -278,10 +287,13 @@ void main() {
     ) async {
       await pumpRegister(tester);
       await goToPasswordStep(tester);
-      expect(find.text('Choose Your'), findsOneWidget);
+      expect(find.textContaining('Choose Your'), findsOneWidget);
 
       await tester.enterText(field('Password'), 'short');
       await tester.enterText(field('Repeat password'), 'other');
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Create account'),
+      );
       await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
       await tester.pumpAndSettle();
       expect(find.text('Use at least 10 characters.'), findsOneWidget);
@@ -289,6 +301,9 @@ void main() {
 
       await tester.enterText(field('Password'), 'a long enough one');
       await tester.enterText(field('Repeat password'), 'a long enough two');
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Create account'),
+      );
       await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
       await tester.pumpAndSettle();
       expect(find.text('The passwords do not match.'), findsOneWidget);
@@ -304,6 +319,9 @@ void main() {
 
       await tester.enterText(field('Password'), 'a long enough pass');
       await tester.enterText(field('Repeat password'), 'a long enough pass');
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Create account'),
+      );
       await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
       // The keys are made with real Argon2id, which needs real time.
       for (var i = 0; i < 300; i++) {
@@ -311,7 +329,7 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
         await tester.pump(const Duration(milliseconds: 100));
-        if (find.text('Created').evaluate().isNotEmpty) break;
+        if (find.textContaining('Created').evaluate().isNotEmpty) break;
       }
       await tester.pumpAndSettle();
 
@@ -323,7 +341,8 @@ void main() {
       // The password itself is never sent.
       expect(body.toString(), isNot(contains('a long enough pass')));
 
-      expect(find.text('Created'), findsOneWidget);
+      expect(find.textContaining('Created'), findsOneWidget);
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Log in'));
       await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
       expect(finishedWith, 'ana@example.com');
     });

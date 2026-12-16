@@ -35,7 +35,9 @@ final class ApiFilesRepository implements FilesRepository {
         page: page,
         size: ResourcesApi.maxPageSize,
       );
-      items.addAll(result.items.map(toItem));
+      items.addAll(
+        result.items.map((entry) => toItem(entry, parentId: parentFolderId)),
+      );
       if (!result.hasNext) break;
     }
     return items;
@@ -52,6 +54,7 @@ final class ApiFilesRepository implements FilesRepository {
     );
     return FileItem(
       id: folder.folderId,
+      parentId: folder.parentFolderId,
       name: folder.name,
       kind: FileKind.folder,
       details: '',
@@ -66,13 +69,15 @@ final class ApiFilesRepository implements FilesRepository {
   /// How an entry from the backend looks on the Files screens. The backend
   /// gives no file count for a folder, no sharing and no activity log yet, so a
   /// folder has no details and the activity is worked out from the dates.
-  static FileItem toItem(Resource entry) {
+  /// [parentId] is the folder it was listed in (null at the top level).
+  static FileItem toItem(Resource entry, {String? parentId}) {
     final created = entry.createdAt.toLocal();
     final updated = entry.updatedAt.toLocal();
     final edited = updated.difference(created).inSeconds > 2;
 
     return FileItem(
       id: entry.id,
+      parentId: parentId,
       name: entry.name,
       kind: entry.isFolder ? FileKind.folder : fileKindForName(entry.name),
       details: entry.isFolder
