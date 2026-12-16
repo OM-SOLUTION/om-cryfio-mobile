@@ -60,28 +60,17 @@ void main() {
     test('an editor cannot share or transfer, but can change content', () {
       final actions = menuActionsFor(file, role: ShareRole.editor);
 
-      expect(actions, isNot(contains(FileAction.share)));
-      expect(actions, isNot(contains(FileAction.transferOwnership)));
-      expect(
-        actions,
-        containsAll([
-          FileAction.download,
-          FileAction.rename,
-          FileAction.uploadNewVersion,
-          FileAction.moveToRecycleBin,
-        ]),
-      );
-    });
-
-    test('a viewer can only look, download and copy', () {
-      final actions = menuActionsFor(file, role: ShareRole.viewer);
-
       expect(actions, [
         FileAction.download,
-        FileAction.copy,
-        FileAction.showVersionHistory,
-        FileAction.toggleFavorite,
-        FileAction.showDetails,
+        FileAction.rename,
+        FileAction.move,
+        FileAction.moveToRecycleBin,
+      ]);
+    });
+
+    test('a viewer can only download', () {
+      expect(menuActionsFor(file, role: ShareRole.viewer), [
+        FileAction.download,
       ]);
     });
 
@@ -92,11 +81,13 @@ void main() {
       expect(positions, [...positions]..sort());
     });
 
-    test('a folder offers a viewer no copy', () {
-      final actions = menuActionsFor(folder, role: ShareRole.viewer);
-
-      expect(actions, isNot(contains(FileAction.copy)));
-      expect(actions, isNot(contains(FileAction.share)));
+    test('a folder has no Recycle Bin, and a viewer gets nothing', () {
+      expect(folderMenuActions, [FileAction.rename, FileAction.move]);
+      expect(menuActionsFor(folder, role: ShareRole.viewer), isEmpty);
+      expect(menuActionsFor(folder, role: ShareRole.editor), [
+        FileAction.rename,
+        FileAction.move,
+      ]);
     });
   });
 
@@ -191,7 +182,7 @@ void main() {
       expect(menu.left, greaterThan(icon.right));
     });
 
-    testWidgets('a viewer menu is shorter than an editor menu', (tester) async {
+    testWidgets('a viewer of a folder gets no menu, an editor does', (tester) async {
       await openShared(tester);
 
       await tester.tap(find.byTooltip('More options for Contract.pdf'));
@@ -202,8 +193,9 @@ void main() {
 
       await tester.tap(find.byTooltip('More options for Family photos'));
       await tester.pumpAndSettle();
-      expect(find.text('Details'), findsOneWidget);
+      // A viewer has nothing to do with a folder yet, so no menu opens.
       expect(find.text('Rename…'), findsNothing);
+      expect(find.text('Move…'), findsNothing);
       expect(find.text('Share…'), findsNothing);
     });
 

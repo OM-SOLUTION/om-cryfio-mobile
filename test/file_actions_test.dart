@@ -227,52 +227,43 @@ void main() {
   });
 
   group('list row menu', () {
-    testWidgets('a file offers all eleven actions', (tester) async {
+    testWidgets('a file offers only the four that work', (tester) async {
       await openFiles(tester);
       await openRowMenu(tester, 'Contract.pdf');
 
-      expect(menuItems(), findsNWidgets(11));
+      expect(menuItems(), findsNWidgets(4));
       for (final label in [
         'Download',
-        'Share…',
-        'Copy…',
         'Rename…',
         'Move…',
+        'Move to Recycle Bin',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      for (final label in [
+        'Share…',
+        'Copy…',
         'Upload new version',
         'Version history',
         'Add to favorites',
         'Details',
         'Transfer ownership…',
-        'Move to Recycle Bin',
-      ]) {
-        expect(find.text(label), findsOneWidget, reason: label);
-      }
-    });
-
-    testWidgets('a folder leaves out the file-only actions', (tester) async {
-      await openFiles(tester);
-      await openRowMenu(tester, 'Documents');
-
-      expect(menuItems(), findsNWidgets(7));
-      for (final label in [
-        'Download',
-        'Copy…',
-        'Upload new version',
-        'Version history',
       ]) {
         expect(find.text(label), findsNothing, reason: label);
       }
-      expect(find.text('Share…'), findsOneWidget);
     });
 
-    testWidgets('the favorite entry follows the item', (tester) async {
+    testWidgets('a folder offers Rename and Move, no Recycle Bin', (
+      tester,
+    ) async {
       await openFiles(tester);
-      // This row's button is under the floating Add button: scroll it clear.
-      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
-      await tester.pumpAndSettle();
+      await openRowMenu(tester, 'Documents');
 
-      await openRowMenu(tester, 'Notes.txt');
-      expect(find.text('Remove from favorites'), findsOneWidget);
+      expect(menuItems(), findsNWidgets(2));
+      expect(find.text('Rename…'), findsOneWidget);
+      expect(find.text('Move…'), findsOneWidget);
+      expect(find.text('Move to Recycle Bin'), findsNothing);
+      expect(find.text('Download'), findsNothing);
     });
 
     testWidgets('choosing an action runs it on that item', (tester) async {
@@ -305,10 +296,10 @@ void main() {
       await tester.longPress(find.byType(FileGridTile).first);
       await tester.pumpAndSettle();
 
-      expect(menuItems(), findsNWidgets(7));
-      await tester.tap(find.text('Share…'));
+      expect(menuItems(), findsNWidgets(2));
+      await tester.tap(find.text('Move…'));
       await tester.pumpAndSettle();
-      expect(spy.calls, ['share:Documents']);
+      expect(spy.calls, ['move:Documents']);
     });
 
     testWidgets('holding a file opens the file menu', (tester) async {
@@ -327,7 +318,7 @@ void main() {
       await tester.longPress(contract);
       await tester.pumpAndSettle();
 
-      expect(menuItems(), findsNWidgets(11));
+      expect(menuItems(), findsNWidgets(4));
       await tester.tap(find.text('Download'));
       await tester.pumpAndSettle();
       expect(spy.calls, ['download:Contract.pdf']);
@@ -351,7 +342,7 @@ void main() {
       await tester.tap(button);
       await tester.pumpAndSettle();
 
-      expect(menuItems(), findsNWidgets(11));
+      expect(menuItems(), findsNWidgets(4));
       await tester.tap(find.text('Download'));
       await tester.pumpAndSettle();
       expect(spy.calls, ['download:Contract.pdf']);
