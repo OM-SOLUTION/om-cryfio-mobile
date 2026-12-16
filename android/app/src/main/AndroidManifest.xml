@@ -2,7 +2,7 @@
     <!-- The app talks to the backend, in release builds too. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="om_cryfio"
+        android:label="OM Cryfio"
         android:name="${applicationName}"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher">
