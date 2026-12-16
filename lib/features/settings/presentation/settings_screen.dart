@@ -43,27 +43,54 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     void soon() => showComingSoon(context);
-    final profile = ref.watch(accountProfileProvider);
+    // The rest of Settings (log out above all) works while the profile loads
+    // or when it cannot be loaded.
+    final loaded = ref.watch(accountProfileProvider);
+    final profile = loaded.value;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.xs,
+          if (profile != null)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              leading: CollaboratorAvatars(
+                collaborators: [Collaborator(profile.fullName)],
+                size: 48,
+                semanticLabel: profile.fullName,
+              ),
+              title: Text(profile.fullName),
+              subtitle: Text(profile.email),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.profile),
+            )
+          else if (loaded.hasError)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              leading: const Icon(Icons.cloud_off_outlined),
+              title: const Text('Could not load your profile'),
+              subtitle: const Text('Tap to try again'),
+              onTap: () => ref.invalidate(accountProfileProvider),
+            )
+          else
+            const ListTile(
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              leading: SizedBox.square(
+                dimension: 48,
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              title: Text('Loading your profile…'),
             ),
-            leading: CollaboratorAvatars(
-              collaborators: [Collaborator(profile.fullName)],
-              size: 48,
-              semanticLabel: profile.fullName,
-            ),
-            title: Text(profile.fullName),
-            subtitle: Text(profile.email),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(AppRoutes.profile),
-          ),
           const _SectionHeader('Security'),
           _NavTile(
             icon: Icons.devices_outlined,
@@ -82,7 +109,10 @@ class SettingsScreen extends ConsumerWidget {
             onTap: soon,
           ),
           const _SectionHeader('Storage'),
-          StorageUsage(profile: profile),
+          if (profile != null)
+            StorageUsage(profile: profile)
+          else if (loaded.isLoading)
+            const ListTile(subtitle: LinearProgressIndicator()),
           _NavTile(
             icon: Icons.delete_outline,
             title: 'Recycle Bin',

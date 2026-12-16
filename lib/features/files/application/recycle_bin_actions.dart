@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:om_cryfio/core/network/api_response.dart';
 import 'package:om_cryfio/features/files/application/files_providers.dart';
+import 'package:om_cryfio/features/settings/application/account_profile_providers.dart';
 
 /// Moving files into and out of the Recycle Bin, shared by the item menu and
 /// the Recycle Bin screen. Each one reports in a snack bar on [messenger] and
@@ -99,6 +100,8 @@ abstract final class RecycleBinActions {
   static void _reload(ProviderContainer container) {
     container.invalidate(folderItemsProvider);
     container.invalidate(recycleBinItemsProvider);
+    // A file deleted for good frees its storage.
+    container.invalidate(accountProfileProvider);
   }
 
   static void _say(ScaffoldMessengerState messenger, String text) {

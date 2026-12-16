@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:om_cryfio/core/network/api_response.dart';
 import 'package:om_cryfio/features/settings/application/account_profile_providers.dart';
 import 'package:om_cryfio/features/settings/domain/account_profile.dart';
 import 'package:om_cryfio/ui/file_activity.dart';
@@ -8,66 +9,88 @@ import 'package:om_cryfio/ui/storage_size.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/coming_soon.dart';
 import 'package:om_cryfio/ui/widgets/collaborator_avatars.dart';
+import 'package:om_cryfio/ui/widgets/empty_state.dart';
 
 /// The signed-in user's profile: a large picture with the name, then the
-/// details and the storage used. It shows placeholder data until the backend
-/// has a profile endpoint (see [accountProfileProvider]).
+/// details and the storage used, from [accountProfileProvider]. Pull down to
+/// load it again. Name and username cannot be changed yet (no backend
+/// endpoint), so their edit buttons say "Coming soon".
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(accountProfileProvider);
-    final theme = Theme.of(context);
-    void soon() => showComingSoon(context);
+    final loaded = ref.watch(accountProfileProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
-      body: ListView(
-        // Room to scroll clear of the bottom bar, which the list runs under.
-        padding: EdgeInsets.only(
-          bottom: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+      body: loaded.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          title: 'Could not load your profile',
+          message: error is ApiException
+              ? error.message
+              : 'Check your connection and try again.',
+          action: FilledButton(
+            onPressed: () => ref.invalidate(accountProfileProvider),
+            child: const Text('Try again'),
+          ),
         ),
-        children: [
-          _Header(profile: profile),
-          _Field(
-            icon: Icons.badge_outlined,
-            label: 'Name',
-            value: profile.fullName,
-            onEdit: soon,
+        data: (profile) => RefreshIndicator(
+          onRefresh: () => ref.refresh(accountProfileProvider.future),
+          child: _details(context, profile),
+        ),
+      ),
+    );
+  }
+
+  Widget _details(BuildContext context, AccountProfile profile) {
+    final theme = Theme.of(context);
+    void soon() => showComingSoon(context);
+
+    return ListView(
+      // Pulling to refresh works even when everything fits.
+      physics: const AlwaysScrollableScrollPhysics(),
+      // Room to scroll clear of the bottom bar, which the list runs under.
+      padding: EdgeInsets.only(
+        bottom: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+      ),
+      children: [
+        _Header(profile: profile),
+        _Field(
+          icon: Icons.badge_outlined,
+          label: 'Name',
+          value: profile.fullName,
+          onEdit: soon,
+        ),
+        _Field(
+          icon: Icons.alternate_email,
+          label: 'Username',
+          value: profile.username ?? 'Not set',
+          muted: profile.username == null,
+          onEdit: soon,
+        ),
+        _Field(icon: Icons.mail_outline, label: 'Email', value: profile.email),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.xs,
           ),
-          _Field(
-            icon: Icons.alternate_email,
-            label: 'Username',
-            value: profile.username ?? 'Not set',
-            muted: profile.username == null,
-            onEdit: soon,
-          ),
-          _Field(
-            icon: Icons.mail_outline,
-            label: 'Email',
-            value: profile.email,
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.lg,
-              AppSpacing.md,
-              AppSpacing.xs,
-            ),
-            child: Semantics(
-              header: true,
-              child: Text(
-                'Storage',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Storage',
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: theme.colorScheme.primary,
               ),
             ),
           ),
-          StorageUsage(profile: profile),
-        ],
-      ),
+        ),
+        StorageUsage(profile: profile),
+      ],
     );
   }
 }

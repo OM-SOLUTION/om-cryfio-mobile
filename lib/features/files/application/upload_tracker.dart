@@ -9,6 +9,7 @@ import 'package:om_cryfio/features/files/application/files_providers.dart';
 import 'package:om_cryfio/features/files/application/upload_service.dart';
 import 'package:om_cryfio/features/files/application/uploads_providers.dart';
 import 'package:om_cryfio/features/files/data/azure_blob_uploader.dart';
+import 'package:om_cryfio/features/settings/application/account_profile_providers.dart';
 
 enum UploadPhase {
   /// Reading and encrypting the file on the phone.
@@ -136,6 +137,8 @@ class UploadTracker extends Notifier<UploadStatus?> {
       if (finished == null) return;
       state = finished.copyWith(phase: UploadPhase.done);
       ref.invalidate(folderItemsProvider(folderId));
+      // The storage used went up.
+      ref.invalidate(accountProfileProvider);
       _hideLater(state);
     } catch (error) {
       final current = state;
