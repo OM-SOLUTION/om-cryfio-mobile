@@ -76,7 +76,7 @@ class InvitationCard extends StatelessWidget {
           size: _avatarSize,
           ringColor: scheme.surface,
         ),
-        const SizedBox(width: AppSpacing.sm + 2),
+        const SizedBox(width: AppSpacing.gap10),
         Expanded(
           child: Card(
             margin: EdgeInsets.zero,
@@ -145,7 +145,7 @@ class InvitationCard extends StatelessWidget {
                   const SizedBox(height: AppSpacing.md),
                   ..._content(context),
                   if (expired) ...[
-                    const SizedBox(height: AppSpacing.md - 2),
+                    const SizedBox(height: AppSpacing.gap14),
                     // An expired invitation cannot be accepted: a new one is
                     // needed.
                     Text(
@@ -156,7 +156,7 @@ class InvitationCard extends StatelessWidget {
                   ],
                   const SizedBox(height: AppSpacing.md),
                   const DottedDivider(),
-                  const SizedBox(height: AppSpacing.md - 2),
+                  const SizedBox(height: AppSpacing.gap14),
                   _bottomLine(context, expired, muted),
                 ],
               ),
@@ -181,7 +181,7 @@ class InvitationCard extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
         ),
-        const SizedBox(height: AppSpacing.md - 2),
+        const SizedBox(height: AppSpacing.gap14),
       ],
       _sentence(context),
     ];

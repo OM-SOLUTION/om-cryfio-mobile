@@ -222,7 +222,7 @@ class _DragHandle extends StatelessWidget {
       label: 'Drag to resize or close',
       child: Center(
         child: Container(
-          margin: const EdgeInsets.symmetric(vertical: AppSpacing.sm + 2),
+          margin: const EdgeInsets.symmetric(vertical: AppSpacing.gap10),
           width: 32,
           height: 4,
           decoration: BoxDecoration(

@@ -122,7 +122,7 @@ class NotificationCard extends StatelessWidget {
           )
         else
           _IconCircle(icon: _icon(notification), notification: notification),
-        const SizedBox(width: AppSpacing.sm + 2),
+        const SizedBox(width: AppSpacing.gap10),
         Expanded(
           child: Card(
             margin: EdgeInsets.zero,
@@ -142,7 +142,7 @@ class NotificationCard extends StatelessWidget {
                       style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
                     ),
                     if (notification.itemName != null) ...[
-                      const SizedBox(height: AppSpacing.md - 2),
+                      const SizedBox(height: AppSpacing.gap14),
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: AttachmentChip(name: notification.itemName!),
@@ -225,7 +225,7 @@ class NotificationCard extends StatelessWidget {
                     child: const SizedBox.square(dimension: 8),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.xs + 2),
+                const SizedBox(width: AppSpacing.gap6),
               ],
               Flexible(
                 child: Text(
@@ -281,7 +281,7 @@ class NotificationCard extends StatelessWidget {
     return [
       const SizedBox(height: AppSpacing.md),
       const DottedDivider(),
-      const SizedBox(height: AppSpacing.md - 2),
+      const SizedBox(height: AppSpacing.gap14),
       Align(alignment: AlignmentDirectional.centerEnd, child: content),
     ];
   }
