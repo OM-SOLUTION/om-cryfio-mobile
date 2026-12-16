@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:om_cryfio/app/app.dart';
+import 'package:om_cryfio/core/network/provider_retry.dart';
 import 'package:om_cryfio/features/maintenance/application/maintenance_provider.dart';
 
 const _statusBarMargin = 36.0;
@@ -15,6 +16,7 @@ Future<void> main() async {
   final maintenance = await createMaintenanceService().check();
   runApp(
     ProviderScope(
+      retry: retryOnlyLostConnections,
       overrides: [initialMaintenanceProvider.overrideWithValue(maintenance)],
       child: const OmCryfioApp(topMargin: _statusBarMargin),
     ),
