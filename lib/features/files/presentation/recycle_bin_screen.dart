@@ -12,8 +12,8 @@ import 'package:om_cryfio/ui/widgets/file_list_tile.dart';
 
 /// The files the user deleted, each with how long it has left before the
 /// backend deletes it for good (7 days after it was deleted). Each row's menu
-/// restores the file to its folder or deletes it for good. Opened from the
-/// Files screen's top bar.
+/// restores the file to its folder or deletes it for good. Opened from
+/// Settings → Recycle Bin.
 class RecycleBinScreen extends ConsumerWidget {
   const RecycleBinScreen({super.key});
 

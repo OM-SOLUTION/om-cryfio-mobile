@@ -141,18 +141,7 @@ class FileBrowserScreen extends ConsumerWidget {
     final stripColor = Theme.of(context).colorScheme.surface;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: [
-          // The Recycle Bin is reached from the top level only.
-          if (folderId == null)
-            IconButton(
-              tooltip: 'Recycle Bin',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => context.push(AppRoutes.recycleBin),
-            ),
-        ],
-      ),
+      appBar: AppBar(title: Text(title)),
       body: Stack(
         children: [
           // The files fill the whole body and start below the search strip,
@@ -429,7 +418,8 @@ class _GridBody extends ConsumerWidget {
               // of the Add button and of the bottom bar the grid runs under.
               SliverToBoxAdapter(
                 child: SizedBox(
-                  height: _bottomClearance + MediaQuery.paddingOf(context).bottom,
+                  height:
+                      _bottomClearance + MediaQuery.paddingOf(context).bottom,
                 ),
               ),
             ],

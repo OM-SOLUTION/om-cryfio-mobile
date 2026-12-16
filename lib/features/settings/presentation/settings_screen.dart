@@ -83,6 +83,11 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const _SectionHeader('Storage'),
           StorageUsage(profile: profile),
+          _NavTile(
+            icon: Icons.delete_outline,
+            title: 'Recycle Bin',
+            onTap: () => context.push(AppRoutes.recycleBin),
+          ),
           const _SectionHeader('Account'),
           ListTile(
             leading: const Icon(Icons.logout),
