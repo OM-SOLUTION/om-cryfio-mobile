@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:om_cryfio/ui/widgets/app_toast.dart';
+import 'package:om_cryfio/ui/widgets/status_banner.dart';
 import 'package:om_cryfio/features/files/application/download_tracker.dart';
 import 'package:om_cryfio/features/files/application/files_providers.dart';
 import 'package:om_cryfio/core/network/api_response.dart';
@@ -110,7 +112,6 @@ class FileActions {
       return;
     }
     final container = ProviderScope.containerOf(context, listen: false);
-    final messenger = ScaffoldMessenger.of(context);
 
     final name = await showDialog<String>(
       context: context,
@@ -127,10 +128,9 @@ class FileActions {
       await container.read(filesRepositoryProvider).rename(id: id, name: name);
     } on ApiException catch (error) {
       final gone = error.code == ApiErrorCode.notFound;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(gone ? 'This item no longer exists.' : error.message),
-        ),
+      AppToast.show(
+        gone ? 'This item no longer exists.' : error.message,
+        kind: StatusKind.error,
       );
       // A missing item is taken off the list; any other failure leaves it.
       if (!gone) return;
@@ -153,7 +153,6 @@ class FileActions {
       return;
     }
     final container = ProviderScope.containerOf(context, listen: false);
-    final messenger = ScaffoldMessenger.of(context);
 
     final target = await pickMoveDestination(context, item);
     if (target == null || target.folderId == item.parentId) return;
@@ -169,9 +168,7 @@ class FileActions {
           ? 'This item or that folder no longer exists.'
           : error.message;
     }
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppToast.show(message);
     // It left one folder and arrived in another: reload every folder shown.
     container.invalidate(folderItemsProvider);
   }
@@ -211,13 +208,7 @@ class FileActions {
     }
     final messenger = ScaffoldMessenger.of(context);
     if (item.isFolder) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Only files can go to the Recycle Bin for now.'),
-          ),
-        );
+      AppToast.show('Only files can go to the Recycle Bin for now.');
       return;
     }
     unawaited(

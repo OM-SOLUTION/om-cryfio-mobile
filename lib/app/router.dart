@@ -143,14 +143,17 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.files,
                 builder: (context, state) => const FileBrowserScreen(),
                 routes: [
-                  // A folder, with its name passed along for the app bar.
+                  // A folder, with the names of the way there passed along for the breadcrumb.
                   GoRoute(
                     path: 'folder/:id',
                     builder: (context, state) => FileBrowserScreen(
                       folderId: state.pathParameters['id'],
-                      title: state.extra is String
-                          ? state.extra! as String
+                      title: state.extra is List<String>
+                          ? (state.extra! as List<String>).last
                           : 'Folder',
+                      path: state.extra is List<String>
+                          ? state.extra! as List<String>
+                          : null,
                     ),
                   ),
                   GoRoute(

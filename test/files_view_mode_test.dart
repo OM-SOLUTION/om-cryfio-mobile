@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/ui/widgets/breadcrumb_bar.dart';
 import 'package:om_cryfio/features/files/application/files_providers.dart';
 import 'package:om_cryfio/features/files/presentation/sample_file_items.dart';
 import 'package:om_cryfio/app/app.dart';
@@ -43,9 +44,9 @@ void main() {
 
       final search = tester.getRect(find.byType(SearchField));
       final toggle = tester.getRect(find.byType(ViewModeToggle));
-      final title = tester.getRect(find.text('My files'));
 
-      expect(search.top, greaterThan(title.bottom));
+      // No title above it, and no trail at the top level.
+      expect(find.byType(BreadcrumbBar), findsNothing);
       expect(toggle.left, greaterThanOrEqualTo(search.right));
       expect((toggle.center.dy - search.center.dy).abs(), lessThan(1));
       // The old app bar buttons are gone.

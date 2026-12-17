@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:om_cryfio/ui/widgets/app_toast.dart';
+import 'package:om_cryfio/ui/widgets/status_banner.dart';
 import 'package:om_cryfio/core/crypto/identity_crypto.dart';
 import 'package:om_cryfio/features/auth/application/identity_providers.dart';
 import 'package:om_cryfio/features/files/application/uploads_providers.dart';
@@ -25,9 +27,7 @@ final class FileKey {
 /// screen that asked closes meanwhile.
 Future<FileKey?> ensureFileKey(BuildContext context) async {
   final ref = ProviderScope.containerOf(context, listen: false);
-  final messenger = ScaffoldMessenger.of(context);
-  void say(String text) =>
-      messenger.showSnackBar(SnackBar(content: Text(text)));
+  void say(String text) => AppToast.show(text, kind: StatusKind.error);
 
   for (var attempt = 1; ; attempt++) {
     try {
