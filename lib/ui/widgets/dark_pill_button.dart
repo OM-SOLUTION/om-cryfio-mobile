@@ -5,6 +5,8 @@ import 'package:om_cryfio/ui/theme/app_theme.dart';
 /// The main button of the sign-in and registration screens: a dark bar with a
 /// rounded end, the label at the start and an arrow at the end. While
 /// [loading] it shows a spinner instead of the arrow and ignores taps.
+/// [DarkPillButton.destructive] is the same button in the error color, for a
+/// step that cannot be undone ("Delete my account").
 class DarkPillButton extends StatelessWidget {
   const DarkPillButton({
     super.key,
@@ -12,7 +14,15 @@ class DarkPillButton extends StatelessWidget {
     required this.onPressed,
     this.loading = false,
     this.loadingLabel,
-  });
+  }) : destructive = false;
+
+  const DarkPillButton.destructive({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.loading = false,
+    this.loadingLabel,
+  }) : destructive = true;
 
   /// Height and padding, shared with the outlined pill next to it on the
   /// welcome page so the two match.
@@ -27,14 +37,25 @@ class DarkPillButton extends StatelessWidget {
   final bool loading;
   final String? loadingLabel;
 
+  /// In the error color.
+  final bool destructive;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     // Navy (the text color) on a light theme; the gold tertiary color on a dark
     // one, with dark text on it.
     final dark = scheme.brightness == Brightness.dark;
-    final background = dark ? scheme.tertiary : scheme.onSurface;
-    final foreground = dark ? scheme.onTertiary : scheme.surface;
+    final background = destructive
+        ? scheme.error
+        : dark
+        ? scheme.tertiary
+        : scheme.onSurface;
+    final foreground = destructive
+        ? scheme.onError
+        : dark
+        ? scheme.onTertiary
+        : scheme.surface;
 
     return FilledButton(
       onPressed: loading ? null : onPressed,

@@ -28,6 +28,7 @@ The file is `build\app\outputs\flutter-apk\app-release.apk`. Send it to the phon
 
 - **Register** creates an account. The server only lets invited people register: put the **invite code** (ask the team) in the "Invite code" field. The 6-digit code arrives by email; "Resend code" sends a new one after a minute. You must tick "I agree to the Terms of Service and Privacy Policy" to continue; the two links say "coming soon" until the texts exist.
 - Then **log in**. In Files you can browse, create folders, upload a file (up to 100 MB), tap a file to download and open it, and from its menu rename it, move it, download it or move it to the Recycle Bin. Settings has your profile and storage, your signed-in devices (Sessions) and the Recycle Bin (restore, or delete for good). Shared and Notifications show sample data for now.
+- **Delete account** (Settings, last row) explains the rules, emails a 6-digit code and schedules the deletion 30 days ahead; logging in again before then cancels it. It needs a backend that has the account-deletion endpoints (backend `release/v0.1.1`); on an older server the screen says it is not available yet.
 
 ### For development: a backend on your computer (debug builds only)
 
