@@ -12,6 +12,8 @@ import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/auth_links_row.dart';
 import 'package:om_cryfio/ui/widgets/auth_scaffold.dart';
 import 'package:om_cryfio/ui/widgets/code_input.dart';
+import 'package:om_cryfio/ui/widgets/coming_soon.dart';
+import 'package:om_cryfio/ui/widgets/consent_checkbox.dart';
 import 'package:om_cryfio/ui/widgets/dark_pill_button.dart';
 import 'package:om_cryfio/ui/widgets/pill_text_field.dart';
 import 'package:om_cryfio/ui/widgets/status_banner.dart';
@@ -62,6 +64,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   VerifiedRegistration? _verified;
   bool _busy = false;
   bool _hidePassword = true;
+  // Kept only in the app: the backend has no field for it.
+  bool _agreed = false;
   String? _error;
 
   /// How long the backend makes the user wait between two codes.
@@ -120,7 +124,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
   }
 
-  Future<void> _submitDetails() => _run(_detailsKey, () async {
+  Future<void> _submitDetails() {
+    if (!_agreed) return Future.value();
+    return _run(_detailsKey, _startRegistration);
+  }
+
+  Future<RegisterStep> _startRegistration() async {
     final flow = ref.read(registrationFlowProvider);
     _pending = await flow.startRegistration(
       email: _email.text.trim(),
@@ -131,7 +140,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
     _startResendCooldown();
     return RegisterStep.code;
-  });
+  }
 
   /// Seconds left before another code may be asked for; 0 when it may.
   int get _resendSecondsLeft {
@@ -329,12 +338,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               onFieldSubmitted: (_) => _submitDetails(),
               validator: RegistrationRules.inviteCode,
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.xs),
+            ConsentCheckbox(
+              value: _agreed,
+              onChanged: _busy ? null : (v) => setState(() => _agreed = v),
+              // The texts do not exist yet.
+              onTerms: () => showComingSoon(context),
+              onPrivacy: () => showComingSoon(context),
+            ),
             DarkPillButton(
               label: 'Continue',
               loadingLabel: 'Sending the code…',
               loading: _busy,
-              onPressed: _submitDetails,
+              onPressed: _agreed ? _submitDetails : null,
             ),
           ],
         ),

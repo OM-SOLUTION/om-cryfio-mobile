@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:om_cryfio/app/preview_content.dart';
 import 'package:om_cryfio/features/notifications/application/notifications_providers.dart';
 import 'package:om_cryfio/features/notifications/domain/app_notification.dart';
 import 'package:om_cryfio/features/notifications/presentation/notification_card.dart';
@@ -44,11 +45,20 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         ],
       ),
       body: items.isEmpty
-          ? const EmptyState(
-              icon: Icons.notifications_none,
-              title: 'No notifications',
-              message: 'Invitations, requests and security alerts appear here.',
-            )
+          ? (ref.watch(previewContentProvider) == null
+                // No backend yet, and no example content: say so.
+                ? const EmptyState(
+                    icon: Icons.construction_outlined,
+                    title: 'Coming soon',
+                    message:
+                        'Notifications are still being built. Invitations, '
+                        'requests and security alerts will appear here.',
+                  )
+                : const EmptyState(
+                    icon: Icons.notifications_none,
+                    title: 'No notifications',
+                    message: 'Invitations, requests and security alerts appear here.',
+                  ))
           : ListView.separated(
               // The bottom has room to scroll clear of the bar the list runs under.
               padding: const EdgeInsets.all(AppSpacing.md).copyWith(

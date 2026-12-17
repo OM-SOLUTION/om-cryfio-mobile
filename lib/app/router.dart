@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:om_cryfio/app/app_shell.dart';
 import 'package:om_cryfio/app/dev_tools.dart';
+import 'package:om_cryfio/features/account_deletion/presentation/delete_account_screen.dart';
 import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/features/auth/presentation/login_screen.dart';
 import 'package:om_cryfio/features/auth/presentation/register_screen.dart';
@@ -27,6 +28,7 @@ abstract final class AppRoutes {
   static const settings = '/settings';
   static const profile = '/settings/profile';
   static const sessions = '/settings/sessions';
+  static const deleteAccount = '/settings/delete-account';
   static const welcome = '/welcome';
   static const login = '/login';
   static const register = '/register';
@@ -191,6 +193,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'sessions',
                     builder: (context, state) => const SessionsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'delete-account',
+                    builder: (context, state) => const DeleteAccountScreen(),
                   ),
                 ],
               ),

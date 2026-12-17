@@ -124,6 +124,17 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Log out'),
             onTap: () => _confirmLogout(context, ref),
           ),
+          ListTile(
+            leading: Icon(
+              Icons.delete_forever_outlined,
+              color: Theme.of(context).colorScheme.error,
+            ),
+            title: Text(
+              'Delete account',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+            onTap: () => context.push(AppRoutes.deleteAccount),
+          ),
           ...devSettingsTiles(context),
         ],
       ),
