@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:om_cryfio/features/account_deletion/presentation/deletion_notice_banner.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/auth_scaffold.dart';
 import 'package:om_cryfio/ui/widgets/blurred_shapes_backdrop.dart';
@@ -53,6 +54,7 @@ class WelcomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const DeletionNoticeBanner(),
                       // The room for the illustration takes whatever is left.
                       Expanded(
                         child: Center(

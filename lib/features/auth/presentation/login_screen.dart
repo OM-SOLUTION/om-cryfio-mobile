@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:om_cryfio/features/account_deletion/presentation/deletion_notice_banner.dart';
 import 'package:om_cryfio/features/auth/application/login_error_message.dart';
 import 'package:om_cryfio/features/auth/application/session_providers.dart';
 import 'package:om_cryfio/features/auth/application/session_service.dart';
@@ -127,6 +128,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         alignment: WrapAlignment.center,
       ),
       children: [
+        const DeletionNoticeBanner(),
         if (_error != null) ...[
           StatusBanner(message: _error!, kind: StatusKind.error),
           if (_unreachable) ...[

@@ -6,15 +6,19 @@ import 'package:om_cryfio/features/files/application/files_providers.dart';
 import 'package:om_cryfio/features/files/presentation/sample_file_items.dart';
 import 'package:om_cryfio/features/files/presentation/edge_case_items.dart';
 import 'package:om_cryfio/features/files/presentation/file_browser_screen.dart';
+import 'package:om_cryfio/features/notifications/application/notifications_providers.dart';
 import 'package:om_cryfio/features/notifications/presentation/notifications_screen.dart';
 import 'package:om_cryfio/features/sharing/domain/sharing.dart';
-import 'package:om_cryfio/features/sharing/presentation/shared_sample_data.dart';
 import 'package:om_cryfio/features/sharing/presentation/shared_screen.dart';
 import 'package:om_cryfio/ui/file_name.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
+import 'package:om_cryfio/ui/widgets/consent_checkbox.dart';
 import 'package:om_cryfio/ui/widgets/file_list_tile.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
 import 'package:om_cryfio/ui/widgets/middle_ellipsis_text.dart';
+
+import 'support/notification_fixtures.dart';
+import 'support/sharing_fixtures.dart';
 
 /// The smallest and largest of everything the screens show: tiny and huge
 /// names, sizes, numbers of people and times, on the narrowest and widest
@@ -232,6 +236,13 @@ void main() {
             useScreen(tester, size, scale);
             await tester.pumpWidget(
               ProviderScope(
+                overrides: [
+                  notificationsProvider.overrideWith(
+                    () => NotificationsNotifier(
+                      sampleNotifications(DateTime.now()),
+                    ),
+                  ),
+                ],
                 child: MaterialApp(
                   theme: AppTheme.light(),
                   home: const NotificationsScreen(),
@@ -254,7 +265,10 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             theme: AppTheme.light(),
-            home: const SharedScreen(),
+            home: SharedScreen(
+              withMe: [...sampleSharedWithMe(), ...edgeCaseSharedWithMe()],
+              byMe: [...sampleSharedByMe(), ...edgeCaseSharedByMe()],
+            ),
           ),
         ),
       );
@@ -374,5 +388,43 @@ void main() {
         'Viewer',
       ]);
     });
+  });
+
+  group('the consent tick box at the limits', () {
+    for (final size in sizes) {
+      for (final scale in scales) {
+        testWidgets('${size.width.toInt()} wide, ${scale}x text', (
+          tester,
+        ) async {
+          useScreen(tester, size, scale);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.light(),
+              home: Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: ConsentCheckbox(
+                    value: true,
+                    onChanged: (_) {},
+                    onTerms: () {},
+                    onPrivacy: () {},
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          expect(tester.takeException(), isNull);
+          // Every part is a 48 px touch target.
+          expect(tester.getSize(find.byType(Checkbox)).height, 48);
+          expect(
+            tester
+                .getSize(find.widgetWithText(TextButton, 'Privacy Policy'))
+                .height,
+            greaterThanOrEqualTo(48),
+          );
+        });
+      }
+    }
   });
 }

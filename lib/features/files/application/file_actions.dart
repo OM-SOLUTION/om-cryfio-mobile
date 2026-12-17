@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:om_cryfio/ui/widgets/app_toast.dart';
+import 'package:om_cryfio/ui/widgets/status_banner.dart';
 import 'package:om_cryfio/features/files/application/download_tracker.dart';
 import 'package:om_cryfio/features/files/application/files_providers.dart';
 import 'package:om_cryfio/core/network/api_response.dart';
@@ -29,52 +31,28 @@ enum FileAction {
   moveToRecycleBin,
 }
 
-/// The actions in a file's menu, in the order they appear.
+/// The actions in a file's menu, in the order they appear. Only the ones that
+/// work are listed; the other [FileAction] values (and their placeholder
+/// methods below) stay until their backend exists, then join these lists.
 const fileMenuActions = [
   FileAction.download,
-  FileAction.share,
-  FileAction.copy,
   FileAction.rename,
   FileAction.move,
-  FileAction.uploadNewVersion,
-  FileAction.showVersionHistory,
-  FileAction.toggleFavorite,
-  FileAction.showDetails,
-  FileAction.transferOwnership,
   FileAction.moveToRecycleBin,
 ];
 
-/// The actions in a folder's menu, in the order they appear. Folders cannot be
-/// downloaded or copied, and have no versions.
-const folderMenuActions = [
-  FileAction.share,
-  FileAction.rename,
-  FileAction.move,
-  FileAction.toggleFavorite,
-  FileAction.showDetails,
-  FileAction.transferOwnership,
-  FileAction.moveToRecycleBin,
-];
+/// The actions in a folder's menu, in the order they appear. The backend can
+/// only bin files, so a folder has no Recycle Bin entry.
+const folderMenuActions = [FileAction.rename, FileAction.move];
 
 // What an Editor may do, and what a Viewer may do, of the actions above.
 const _editorActions = {
   FileAction.download,
-  FileAction.copy,
   FileAction.rename,
   FileAction.move,
-  FileAction.uploadNewVersion,
-  FileAction.showVersionHistory,
-  FileAction.toggleFavorite,
-  FileAction.showDetails,
   FileAction.moveToRecycleBin,
 };
-const _viewerActions = {
-  FileAction.download,
-  FileAction.copy,
-  FileAction.showVersionHistory,
-  FileAction.toggleFavorite,
-  FileAction.showDetails,
-};
+const _viewerActions = {FileAction.download};
 
 /// The actions in the menu of [item] for someone who holds [role] on it, in the
 /// order they appear. Left out, or for the Owner, that is all of them: sharing
@@ -134,7 +112,6 @@ class FileActions {
       return;
     }
     final container = ProviderScope.containerOf(context, listen: false);
-    final messenger = ScaffoldMessenger.of(context);
 
     final name = await showDialog<String>(
       context: context,
@@ -151,10 +128,9 @@ class FileActions {
       await container.read(filesRepositoryProvider).rename(id: id, name: name);
     } on ApiException catch (error) {
       final gone = error.code == ApiErrorCode.notFound;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(gone ? 'This item no longer exists.' : error.message),
-        ),
+      AppToast.show(
+        gone ? 'This item no longer exists.' : error.message,
+        kind: StatusKind.error,
       );
       // A missing item is taken off the list; any other failure leaves it.
       if (!gone) return;
@@ -177,7 +153,6 @@ class FileActions {
       return;
     }
     final container = ProviderScope.containerOf(context, listen: false);
-    final messenger = ScaffoldMessenger.of(context);
 
     final target = await pickMoveDestination(context, item);
     if (target == null || target.folderId == item.parentId) return;
@@ -193,9 +168,7 @@ class FileActions {
           ? 'This item or that folder no longer exists.'
           : error.message;
     }
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppToast.show(message);
     // It left one folder and arrived in another: reload every folder shown.
     container.invalidate(folderItemsProvider);
   }
@@ -235,13 +208,7 @@ class FileActions {
     }
     final messenger = ScaffoldMessenger.of(context);
     if (item.isFolder) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Only files can go to the Recycle Bin for now.'),
-          ),
-        );
+      AppToast.show('Only files can go to the Recycle Bin for now.');
       return;
     }
     unawaited(

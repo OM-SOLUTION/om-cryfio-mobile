@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/ui/widgets/search_field.dart';
 import 'package:om_cryfio/features/files/application/files_providers.dart';
 import 'package:om_cryfio/features/files/presentation/sample_file_items.dart';
 import 'package:om_cryfio/app/app.dart';
@@ -178,7 +179,7 @@ void main() {
       // Let the route change finish.
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(LoginScreen), findsNothing);
-      expect(find.widgetWithText(AppBar, 'My files'), findsOneWidget);
+      expect(find.byType(SearchField), findsOneWidget);
 
       states.add(const SessionState(phase: SessionPhase.signedOut));
       // Let the route change finish.

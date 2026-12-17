@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:om_cryfio/ui/widgets/app_toast.dart';
+import 'package:om_cryfio/ui/widgets/status_banner.dart';
 import 'package:om_cryfio/core/network/api_response.dart';
 import 'package:om_cryfio/features/auth/data/datasources/sessions_api.dart';
 import 'package:om_cryfio/features/auth/data/services/sessions_providers.dart';
@@ -288,7 +290,6 @@ Future<void> _signOut(
   if (confirmed != true || !context.mounted) return;
 
   final container = ProviderScope.containerOf(context, listen: false);
-  final messenger = ScaffoldMessenger.of(context);
   final api = container.read(sessionApiProvider);
   String? failure;
   for (final session in sessions) {
@@ -300,13 +301,10 @@ Future<void> _signOut(
     }
   }
   container.invalidate(activeSessionsProvider);
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(
-          failure ?? (one ? 'Device signed out.' : 'Other devices signed out.'),
-        ),
-      ),
-    );
+  final text =
+      failure ?? (one ? 'Device signed out.' : 'Other devices signed out.');
+  AppToast.show(
+    text,
+    kind: failure == null ? StatusKind.success : StatusKind.error,
+  );
 }

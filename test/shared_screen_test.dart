@@ -3,10 +3,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/app/preview_content.dart';
 import 'package:om_cryfio/features/files/application/file_actions.dart';
 import 'package:om_cryfio/features/files/domain/file_item.dart';
 import 'package:om_cryfio/features/sharing/domain/sharing.dart';
-import 'package:om_cryfio/features/sharing/presentation/shared_sample_data.dart';
 import 'package:om_cryfio/features/sharing/presentation/shared_screen.dart';
 import 'package:om_cryfio/ui/file_activity.dart';
 import 'package:om_cryfio/ui/file_kind.dart';
@@ -14,7 +14,10 @@ import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/collaborator_avatars.dart';
 import 'package:om_cryfio/ui/widgets/file_type_icon.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
+import 'package:om_cryfio/ui/widgets/search_field.dart';
 import 'package:om_cryfio/ui/widgets/middle_ellipsis_text.dart';
+
+import 'support/sharing_fixtures.dart';
 
 void main() {
   // The scrolling text never stops, which would keep the screen from settling.
@@ -60,28 +63,17 @@ void main() {
     test('an editor cannot share or transfer, but can change content', () {
       final actions = menuActionsFor(file, role: ShareRole.editor);
 
-      expect(actions, isNot(contains(FileAction.share)));
-      expect(actions, isNot(contains(FileAction.transferOwnership)));
-      expect(
-        actions,
-        containsAll([
-          FileAction.download,
-          FileAction.rename,
-          FileAction.uploadNewVersion,
-          FileAction.moveToRecycleBin,
-        ]),
-      );
-    });
-
-    test('a viewer can only look, download and copy', () {
-      final actions = menuActionsFor(file, role: ShareRole.viewer);
-
       expect(actions, [
         FileAction.download,
-        FileAction.copy,
-        FileAction.showVersionHistory,
-        FileAction.toggleFavorite,
-        FileAction.showDetails,
+        FileAction.rename,
+        FileAction.move,
+        FileAction.moveToRecycleBin,
+      ]);
+    });
+
+    test('a viewer can only download', () {
+      expect(menuActionsFor(file, role: ShareRole.viewer), [
+        FileAction.download,
       ]);
     });
 
@@ -92,11 +84,13 @@ void main() {
       expect(positions, [...positions]..sort());
     });
 
-    test('a folder offers a viewer no copy', () {
-      final actions = menuActionsFor(folder, role: ShareRole.viewer);
-
-      expect(actions, isNot(contains(FileAction.copy)));
-      expect(actions, isNot(contains(FileAction.share)));
+    test('a folder has no Recycle Bin, and a viewer gets nothing', () {
+      expect(folderMenuActions, [FileAction.rename, FileAction.move]);
+      expect(menuActionsFor(folder, role: ShareRole.viewer), isEmpty);
+      expect(menuActionsFor(folder, role: ShareRole.editor), [
+        FileAction.rename,
+        FileAction.move,
+      ]);
     });
   });
 
@@ -128,6 +122,47 @@ void main() {
       expect(invite.expiryText(DateTime(2026, 11, 27, 12)), 'Expired');
       expect(invite.expiryText(DateTime(2026, 12, 5)), 'Expired');
       expect(invite.isExpired(DateTime(2026, 11, 27, 11, 59)), isFalse);
+    });
+  });
+
+  group('without a backend', () {
+    testWidgets('both tabs say it is coming soon, under the same header', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const SharedScreen(),
+          ),
+        ),
+      );
+
+      expect(find.text('Shared'), findsOneWidget);
+      expect(find.widgetWithText(Tab, 'With me'), findsOneWidget);
+      expect(find.text('Coming soon'), findsOneWidget);
+      await openTab(tester, 'By me');
+      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.byType(SearchField), findsNothing);
+    });
+
+    testWidgets('example content, when given, shows the lists', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            previewContentProvider.overrideWithValue(
+              PreviewContent(sharedWithMe: sampleSharedWithMe),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const SharedScreen(),
+          ),
+        ),
+      );
+
+      expect(find.text('Contract.pdf'), findsOneWidget);
+      expect(find.text('Coming soon'), findsNothing);
     });
   });
 
@@ -191,7 +226,7 @@ void main() {
       expect(menu.left, greaterThan(icon.right));
     });
 
-    testWidgets('a viewer menu is shorter than an editor menu', (tester) async {
+    testWidgets('a viewer of a folder gets no menu, an editor does', (tester) async {
       await openShared(tester);
 
       await tester.tap(find.byTooltip('More options for Contract.pdf'));
@@ -202,8 +237,9 @@ void main() {
 
       await tester.tap(find.byTooltip('More options for Family photos'));
       await tester.pumpAndSettle();
-      expect(find.text('Details'), findsOneWidget);
+      // A viewer has nothing to do with a folder yet, so no menu opens.
       expect(find.text('Rename…'), findsNothing);
+      expect(find.text('Move…'), findsNothing);
       expect(find.text('Share…'), findsNothing);
     });
 

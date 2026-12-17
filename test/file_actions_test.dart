@@ -50,6 +50,11 @@ class _SpyActions extends FileActions {
       _log('moveToRecycleBin', item);
 }
 
+// The files' own list, not the breadcrumb's sideways scroll.
+final _listScrollable = find
+    .byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical)
+    .first;
+
 void main() {
   // The scrolling text never stops, which would keep the screen from settling.
   setUpAll(() => MarqueeText.enabled = false);
@@ -192,11 +197,10 @@ void main() {
       await openFiles(tester);
       await switchToGrid(tester);
       final tile = find.widgetWithText(FileGridTile, 'Backup.zip');
-      await tester.scrollUntilVisible(
-        tile,
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.scrollUntilVisible(tile, 300, scrollable: _listScrollable);
+      await tester.pumpAndSettle();
+      // Scrolled to the top edge it is under the search bar and breadcrumb.
+      await tester.drag(_listScrollable, const Offset(0, 200));
       await tester.pumpAndSettle();
 
       await tester.longPress(tile);
@@ -227,52 +231,43 @@ void main() {
   });
 
   group('list row menu', () {
-    testWidgets('a file offers all eleven actions', (tester) async {
+    testWidgets('a file offers only the four that work', (tester) async {
       await openFiles(tester);
       await openRowMenu(tester, 'Contract.pdf');
 
-      expect(menuItems(), findsNWidgets(11));
+      expect(menuItems(), findsNWidgets(4));
       for (final label in [
         'Download',
-        'Share…',
-        'Copy…',
         'Rename…',
         'Move…',
+        'Move to Recycle Bin',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      for (final label in [
+        'Share…',
+        'Copy…',
         'Upload new version',
         'Version history',
         'Add to favorites',
         'Details',
         'Transfer ownership…',
-        'Move to Recycle Bin',
-      ]) {
-        expect(find.text(label), findsOneWidget, reason: label);
-      }
-    });
-
-    testWidgets('a folder leaves out the file-only actions', (tester) async {
-      await openFiles(tester);
-      await openRowMenu(tester, 'Documents');
-
-      expect(menuItems(), findsNWidgets(7));
-      for (final label in [
-        'Download',
-        'Copy…',
-        'Upload new version',
-        'Version history',
       ]) {
         expect(find.text(label), findsNothing, reason: label);
       }
-      expect(find.text('Share…'), findsOneWidget);
     });
 
-    testWidgets('the favorite entry follows the item', (tester) async {
+    testWidgets('a folder offers Rename and Move, no Recycle Bin', (
+      tester,
+    ) async {
       await openFiles(tester);
-      // This row's button is under the floating Add button: scroll it clear.
-      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
-      await tester.pumpAndSettle();
+      await openRowMenu(tester, 'Documents');
 
-      await openRowMenu(tester, 'Notes.txt');
-      expect(find.text('Remove from favorites'), findsOneWidget);
+      expect(menuItems(), findsNWidgets(2));
+      expect(find.text('Rename…'), findsOneWidget);
+      expect(find.text('Move…'), findsOneWidget);
+      expect(find.text('Move to Recycle Bin'), findsNothing);
+      expect(find.text('Download'), findsNothing);
     });
 
     testWidgets('choosing an action runs it on that item', (tester) async {
@@ -305,10 +300,10 @@ void main() {
       await tester.longPress(find.byType(FileGridTile).first);
       await tester.pumpAndSettle();
 
-      expect(menuItems(), findsNWidgets(7));
-      await tester.tap(find.text('Share…'));
+      expect(menuItems(), findsNWidgets(2));
+      await tester.tap(find.text('Move…'));
       await tester.pumpAndSettle();
-      expect(spy.calls, ['share:Documents']);
+      expect(spy.calls, ['move:Documents']);
     });
 
     testWidgets('holding a file opens the file menu', (tester) async {
@@ -319,15 +314,18 @@ void main() {
       await tester.scrollUntilVisible(
         contract,
         300,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: _listScrollable,
       );
       // Scrolling stops as soon as an edge shows; bring the whole tile in.
       await tester.ensureVisible(contract);
       await tester.pumpAndSettle();
+      // Clear of the search bar and breadcrumb floating over the top edge.
+      await tester.drag(_listScrollable, const Offset(0, 200));
+      await tester.pumpAndSettle();
       await tester.longPress(contract);
       await tester.pumpAndSettle();
 
-      expect(menuItems(), findsNWidgets(11));
+      expect(menuItems(), findsNWidgets(4));
       await tester.tap(find.text('Download'));
       await tester.pumpAndSettle();
       expect(spy.calls, ['download:Contract.pdf']);
@@ -337,21 +335,17 @@ void main() {
       await openFiles(tester);
       await switchToGrid(tester);
       final button = find.byTooltip('More options for Contract.pdf');
-      await tester.scrollUntilVisible(
-        button,
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.scrollUntilVisible(button, 300, scrollable: _listScrollable);
       await tester.ensureVisible(button);
       await tester.pumpAndSettle();
       // It was brought to the top edge, where the search bar floats over it.
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, 200));
+      await tester.drag(_listScrollable, const Offset(0, 200));
       await tester.pumpAndSettle();
 
       await tester.tap(button);
       await tester.pumpAndSettle();
 
-      expect(menuItems(), findsNWidgets(11));
+      expect(menuItems(), findsNWidgets(4));
       await tester.tap(find.text('Download'));
       await tester.pumpAndSettle();
       expect(spy.calls, ['download:Contract.pdf']);

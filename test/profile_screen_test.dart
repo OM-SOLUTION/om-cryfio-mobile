@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/ui/widgets/app_toast.dart';
 import 'package:om_cryfio/app/app.dart';
 import 'package:om_cryfio/features/auth/application/auth_gate.dart';
 import 'package:om_cryfio/features/settings/application/account_profile_providers.dart';
@@ -12,7 +13,10 @@ import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
 import 'package:om_cryfio/ui/widgets/expanding_nav_bar.dart';
 
+import 'support/toast_app.dart';
+
 void main() {
+  tearDown(AppToast.reset);
   setUpAll(() => MarqueeText.enabled = false);
 
   const withUsername = AccountProfile(
@@ -89,8 +93,11 @@ void main() {
     addTearDown(tester.view.reset);
     return tester.pumpWidget(
       ProviderScope(
-        overrides: [accountProfileProvider.overrideWithValue(AsyncData(profile))],
+        overrides: [
+          accountProfileProvider.overrideWithValue(AsyncData(profile)),
+        ],
         child: MaterialApp(
+          builder: toastBuilder,
           theme: AppTheme.light(),
           home: const ProfileScreen(),
         ),

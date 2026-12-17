@@ -1,10 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:om_cryfio/ui/widgets/app_toast.dart';
+import 'package:om_cryfio/ui/widgets/status_banner.dart';
 import 'package:om_cryfio/app/router.dart';
 import 'package:om_cryfio/core/network/api_response.dart';
 import 'package:om_cryfio/features/files/application/file_view_mode.dart';
@@ -18,6 +21,7 @@ import 'package:om_cryfio/features/files/domain/file_item.dart';
 import 'package:om_cryfio/features/files/presentation/file_action_menu.dart';
 import 'package:om_cryfio/features/files/presentation/transfer_banner.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
+import 'package:om_cryfio/ui/widgets/breadcrumb_bar.dart';
 import 'package:om_cryfio/ui/widgets/coming_soon.dart';
 import 'package:om_cryfio/ui/widgets/empty_state.dart';
 import 'package:om_cryfio/ui/widgets/fab_menu.dart';
@@ -40,21 +44,56 @@ const _bottomClearance = 96.0;
 // The search strip floats over the files, so they start below its height.
 const _stripPaddingTop = AppSpacing.sm;
 const _stripPaddingBottom = AppSpacing.md;
-const _stripHeight =
+// Air between the search bar and the breadcrumb under it.
+const _breadcrumbGap = AppSpacing.sm;
+const _stripHeightRoot =
     _stripPaddingTop + PillSurface.height + _stripPaddingBottom;
+const _stripHeightNested =
+    _stripHeightRoot + _breadcrumbGap + BreadcrumbBar.height;
+
+/// How tall the search strip is (it has a breadcrumb under it inside a
+/// folder), so the lists below start under it.
+class _StripHeight extends InheritedWidget {
+  const _StripHeight({required this.height, required super.child});
+
+  final double height;
+
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_StripHeight>()!.height;
+
+  @override
+  bool updateShouldNotify(_StripHeight old) => height != old.height;
+}
 
 // How far down the strip (0 to 1) its background stays fully opaque before it
 // starts to fade. Raise it to push the visible background lower.
 const _stripSolidUntil = 0.45;
 
 /// What is in one folder: the top level when [folderId] is null, otherwise the
-/// folder with that id, named [title] in the app bar. Items come from
+/// folder with that id, named [title]. A breadcrumb under the search bar shows
+/// the way there ([path]: the names from the top level down to this folder, and
+/// a tap on one goes back to it). Items come from
 /// [folderItemsProvider]; tapping a folder opens it.
 class FileBrowserScreen extends ConsumerWidget {
-  const FileBrowserScreen({super.key, this.folderId, this.title = 'My files'});
+  const FileBrowserScreen({
+    super.key,
+    this.folderId,
+    this.title = 'My files',
+    this.path,
+  });
 
   final String? folderId;
   final String title;
+
+  /// The folder names from the top level down to this one; left out, it is
+  /// just [title] inside a folder and nothing at the top level.
+  final List<String>? path;
+
+  /// The names the breadcrumb shows, starting with the top level.
+  List<String> get _crumbs => [
+    'My files',
+    ...?path ?? (folderId == null ? null : [title]),
+  ];
 
   void _open(BuildContext context, WidgetRef ref, FileItem item) {
     final id = item.id;
@@ -62,7 +101,10 @@ class FileBrowserScreen extends ConsumerWidget {
       // Sample items have nothing to open.
       showComingSoon(context);
     } else if (item.isFolder) {
-      context.push('${AppRoutes.files}/folder/$id', extra: item.name);
+      context.push(
+        '${AppRoutes.files}/folder/$id',
+        extra: [..._crumbs.skip(1), item.name],
+      );
     } else {
       downloadAndOpen(context, id: id, name: item.name);
     }
@@ -72,11 +114,8 @@ class FileBrowserScreen extends ConsumerWidget {
   /// user choose a file and uploads it into this folder. The banner at the
   /// bottom shows how it goes.
   Future<void> _uploadFile(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
     if (ref.read(uploadTrackerProvider)?.active ?? false) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Wait for the current upload to finish.')),
-      );
+      AppToast.show('Wait for the current upload to finish.');
       return;
     }
 
@@ -120,14 +159,13 @@ class FileBrowserScreen extends ConsumerWidget {
     );
     if (name == null || !context.mounted) return;
 
-    final messenger = ScaffoldMessenger.of(context);
     try {
       await ref
           .read(filesRepositoryProvider)
           .createFolder(name: name, parentFolderId: folderId);
       if (context.mounted) ref.invalidate(folderItemsProvider(folderId));
     } on ApiException catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+      AppToast.show(error.message, kind: StatusKind.error);
     }
   }
 
@@ -139,81 +177,115 @@ class FileBrowserScreen extends ConsumerWidget {
     Future<void> refresh() => ref.refresh(folderItemsProvider(folderId).future);
     // The page's own color, so the strip melts into the background.
     final stripColor = Theme.of(context).colorScheme.surface;
+    final nested = _crumbs.length > 1;
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Stack(
-        children: [
-          // The files fill the whole body and start below the search strip,
-          // so they scroll up underneath it.
-          Positioned.fill(
-            child: items.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => _LoadError(
-                message: error is ApiException
-                    ? error.message
-                    : 'Something went wrong.',
-                onRetry: () => ref.invalidate(folderItemsProvider(folderId)),
-              ),
-              data: (list) => list.isEmpty
-                  ? const _EmptyFolder()
-                  : switch (mode) {
-                      ViewMode.list => _ListBody(
-                        items: list,
-                        onOpen: (item) => _open(context, ref, item),
-                        onRefresh: refresh,
-                      ),
-                      ViewMode.grid => _GridBody(
-                        items: list,
-                        onOpen: (item) => _open(context, ref, item),
-                        onRefresh: refresh,
-                      ),
-                    },
-            ),
-          ),
-          // The upload in progress, above the Add button.
-          Positioned(
-            left: AppSpacing.md,
-            right: AppSpacing.md,
-            bottom: 88 + MediaQuery.paddingOf(context).bottom,
-            child: const TransferBanners(),
-          ),
-          // The search bar, and next to it the list/grid switch, on a strip
-          // that fades from the page color at the top to transparent.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [stripColor, stripColor.withValues(alpha: 0)],
-                  stops: const [_stripSolidUntil, 1],
+      // No app bar: the breadcrumb under the search bar names the place and
+      // takes the user back up.
+      // Below the status bar's margin only; there is no app bar.
+      body: _StripHeight(
+        height: nested ? _stripHeightNested : _stripHeightRoot,
+        child: SafeArea(
+          bottom: false,
+          child: Stack(
+            children: [
+              // The files fill the whole body and start below the search strip,
+              // so they scroll up underneath it.
+              Positioned.fill(
+                child: items.when(
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (error, _) => _LoadError(
+                    message: error is ApiException
+                        ? error.message
+                        : kDebugMode
+                        ? '$error'
+                        : 'Something went wrong.',
+                    onRetry: () =>
+                        ref.invalidate(folderItemsProvider(folderId)),
+                  ),
+                  data: (list) => list.isEmpty
+                      ? const _EmptyFolder()
+                      : switch (mode) {
+                          ViewMode.list => _ListBody(
+                            items: list,
+                            onOpen: (item) => _open(context, ref, item),
+                            onRefresh: refresh,
+                          ),
+                          ViewMode.grid => _GridBody(
+                            items: list,
+                            onOpen: (item) => _open(context, ref, item),
+                            onRefresh: refresh,
+                          ),
+                        },
                 ),
               ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  _stripPaddingTop,
-                  AppSpacing.md,
-                  _stripPaddingBottom,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(child: SearchField(onFilter: soon)),
-                    const SizedBox(width: AppSpacing.sm),
-                    ViewModeToggle(
-                      mode: mode,
-                      onChanged: ref.read(fileViewModeProvider.notifier).set,
+              // The upload in progress, above the Add button.
+              Positioned(
+                left: AppSpacing.md,
+                right: AppSpacing.md,
+                bottom: 88 + MediaQuery.paddingOf(context).bottom,
+                child: const TransferBanners(),
+              ),
+              // The search bar, and next to it the list/grid switch, on a strip
+              // that fades from the page color at the top to transparent.
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [stripColor, stripColor.withValues(alpha: 0)],
+                      stops: const [_stripSolidUntil, 1],
                     ),
-                  ],
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      _stripPaddingTop,
+                      AppSpacing.md,
+                      _stripPaddingBottom,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: SearchField(onFilter: soon)),
+                            const SizedBox(width: AppSpacing.sm),
+                            ViewModeToggle(
+                              mode: mode,
+                              onChanged: ref
+                                  .read(fileViewModeProvider.notifier)
+                                  .set,
+                            ),
+                          ],
+                        ),
+                        // Only inside a folder: the top level needs no trail.
+                        if (nested) ...[
+                          const SizedBox(height: _breadcrumbGap),
+                          BreadcrumbBar(
+                            names: _crumbs,
+                            // Back out of as many folders as it takes.
+                            onTap: (index) {
+                              for (var i = _crumbs.length - 1; i > index; i--) {
+                                context.pop();
+                              }
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
       // Above the bottom bar, which the screen runs under.
       floatingActionButton: Padding(
@@ -244,8 +316,8 @@ class _EmptyFolder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.only(top: _stripHeight),
+    return Padding(
+      padding: EdgeInsets.only(top: _StripHeight.of(context)),
       child: EmptyState(
         icon: Icons.folder_open_outlined,
         title: 'This folder is empty',
@@ -265,7 +337,7 @@ class _LoadError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: _stripHeight),
+      padding: EdgeInsets.only(top: _StripHeight.of(context)),
       child: EmptyState(
         icon: Icons.cloud_off_outlined,
         title: 'Could not load your files',
@@ -293,13 +365,13 @@ class _ListBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
-      edgeOffset: _stripHeight,
+      edgeOffset: _StripHeight.of(context),
       onRefresh: onRefresh,
       child: ListView(
         // Pulling works even when the list is short.
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.only(
-          top: _stripHeight,
+          top: _StripHeight.of(context),
           bottom: _bottomClearance + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
@@ -394,21 +466,26 @@ class _GridBody extends ConsumerWidget {
         }
 
         return RefreshIndicator(
-          edgeOffset: _stripHeight,
+          edgeOffset: _StripHeight.of(context),
           onRefresh: onRefresh,
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               if (folders.isNotEmpty)
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(gap, _stripHeight, gap, 0),
+                  padding: EdgeInsets.fromLTRB(
+                    gap,
+                    _StripHeight.of(context),
+                    gap,
+                    0,
+                  ),
                   sliver: grid(folders, tileHeight),
                 ),
               if (files.isNotEmpty)
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
                     gap,
-                    folders.isEmpty ? _stripHeight : gap,
+                    folders.isEmpty ? _StripHeight.of(context) : gap,
                     gap,
                     0,
                   ),

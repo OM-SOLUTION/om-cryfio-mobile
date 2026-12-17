@@ -195,8 +195,15 @@ void main() {
       matching: find.byType(TextField),
     );
 
+    Future<void> tick(WidgetTester tester) async {
+      await tester.ensureVisible(find.byType(Checkbox));
+      await tester.tap(find.byType(Checkbox));
+      await tester.pump();
+    }
+
     Future<void> goToCodeStep(WidgetTester tester) async {
       await fillDetails(tester);
+      await tick(tester);
       await tester.ensureVisible(find.widgetWithText(FilledButton, 'Continue'));
       await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
       await tester.pumpAndSettle();
@@ -223,6 +230,7 @@ void main() {
       tester,
     ) async {
       await pumpRegister(tester);
+      await tick(tester);
 
       await tester.ensureVisible(find.widgetWithText(FilledButton, 'Continue'));
       await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
