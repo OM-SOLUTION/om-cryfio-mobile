@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:om_cryfio/app/preview_content.dart';
 import 'package:om_cryfio/features/files/presentation/file_action_menu.dart';
 import 'package:om_cryfio/features/sharing/domain/sharing.dart';
 import 'package:om_cryfio/features/sharing/presentation/manage_access_sheet.dart';
 import 'package:om_cryfio/features/sharing/presentation/role_chip.dart';
-import 'package:om_cryfio/features/sharing/presentation/shared_sample_data.dart';
 import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/coming_soon.dart';
 import 'package:om_cryfio/ui/widgets/empty_state.dart';
@@ -15,26 +16,30 @@ import 'package:om_cryfio/ui/widgets/tabbed_panel.dart';
 /// What the user shares and what is shared with them, in two tabs: items
 /// others shared with the user, and items the user owns that others can reach.
 /// Invitations are answered in Notifications.
-class SharedScreen extends StatefulWidget {
-  /// Left out, each list is the normal samples followed by the smallest and
-  /// largest cases (see `edgeCase...` in `shared_sample_data.dart`).
+class SharedScreen extends ConsumerStatefulWidget {
+  /// Left out, each list is the preview content's, if there is any (see
+  /// [previewContentProvider]); with none, both tabs say it is coming soon.
   const SharedScreen({super.key, this.withMe, this.byMe});
 
   final List<SharedWithMe>? withMe;
   final List<SharedByMe>? byMe;
 
   @override
-  State<SharedScreen> createState() => _SharedScreenState();
+  ConsumerState<SharedScreen> createState() => _SharedScreenState();
 }
 
-class _SharedScreenState extends State<SharedScreen> {
-  // Sample data, kept here so a change in the access sheet shows its effect.
-  // Nothing is sent anywhere.
+class _SharedScreenState extends ConsumerState<SharedScreen> {
+  // No backend yet: the lists are given or come from the preview content, and
+  // are kept here so a change in the access sheet shows its effect. Nothing is
+  // sent anywhere.
+  late final PreviewContent? _preview = ref.read(previewContentProvider);
+  late final bool _comingSoon =
+      widget.withMe == null && widget.byMe == null && _preview == null;
   late final List<SharedWithMe> _withMe = [
-    ...(widget.withMe ?? [...sampleSharedWithMe(), ...edgeCaseSharedWithMe()]),
+    ...?widget.withMe ?? _preview?.sharedWithMe?.call(),
   ];
   late final List<SharedByMe> _byMe = [
-    ...(widget.byMe ?? [...sampleSharedByMe(), ...edgeCaseSharedByMe()]),
+    ...?widget.byMe ?? _preview?.sharedByMe?.call(),
   ];
   // Called with an item's updated sharing after a change in the access sheet.
   // An item nobody can reach any more drops out of "By me".
@@ -62,12 +67,30 @@ class _SharedScreenState extends State<SharedScreen> {
         appBar: AppBar(title: const Text('Shared'), backgroundColor: strip),
         body: TabbedPanel(
           labels: const ['With me', 'By me'],
-          children: [
-            _SharedWithMeTab(items: _withMe),
-            _SharedByMeTab(items: _byMe, onChanged: _byMeChanged),
-          ],
+          children: _comingSoon
+              ? const [_ComingSoon(), _ComingSoon()]
+              : [
+                  _SharedWithMeTab(items: _withMe),
+                  _SharedByMeTab(items: _byMe, onChanged: _byMeChanged),
+                ],
         ),
       ),
+    );
+  }
+}
+
+/// What each tab shows while sharing has no backend.
+class _ComingSoon extends StatelessWidget {
+  const _ComingSoon();
+
+  @override
+  Widget build(BuildContext context) {
+    return const EmptyState(
+      icon: Icons.construction_outlined,
+      title: 'Coming soon',
+      message:
+          'Sharing is still being built. Files and folders shared with you, '
+          'and the ones you share, will appear here.',
     );
   }
 }

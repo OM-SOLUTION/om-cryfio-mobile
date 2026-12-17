@@ -1,5 +1,7 @@
 import 'package:om_cryfio/features/notifications/domain/app_notification.dart';
-import 'package:om_cryfio/features/sharing/presentation/shared_sample_data.dart';
+
+import 'sharing_fixtures.dart';
+
 import 'package:om_cryfio/ui/file_activity.dart';
 
 /// Sample feed: one example of every event, then the invitations (the normal
