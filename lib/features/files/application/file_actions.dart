@@ -29,52 +29,28 @@ enum FileAction {
   moveToRecycleBin,
 }
 
-/// The actions in a file's menu, in the order they appear.
+/// The actions in a file's menu, in the order they appear. Only the ones that
+/// work are listed; the other [FileAction] values (and their placeholder
+/// methods below) stay until their backend exists, then join these lists.
 const fileMenuActions = [
   FileAction.download,
-  FileAction.share,
-  FileAction.copy,
   FileAction.rename,
   FileAction.move,
-  FileAction.uploadNewVersion,
-  FileAction.showVersionHistory,
-  FileAction.toggleFavorite,
-  FileAction.showDetails,
-  FileAction.transferOwnership,
   FileAction.moveToRecycleBin,
 ];
 
-/// The actions in a folder's menu, in the order they appear. Folders cannot be
-/// downloaded or copied, and have no versions.
-const folderMenuActions = [
-  FileAction.share,
-  FileAction.rename,
-  FileAction.move,
-  FileAction.toggleFavorite,
-  FileAction.showDetails,
-  FileAction.transferOwnership,
-  FileAction.moveToRecycleBin,
-];
+/// The actions in a folder's menu, in the order they appear. The backend can
+/// only bin files, so a folder has no Recycle Bin entry.
+const folderMenuActions = [FileAction.rename, FileAction.move];
 
 // What an Editor may do, and what a Viewer may do, of the actions above.
 const _editorActions = {
   FileAction.download,
-  FileAction.copy,
   FileAction.rename,
   FileAction.move,
-  FileAction.uploadNewVersion,
-  FileAction.showVersionHistory,
-  FileAction.toggleFavorite,
-  FileAction.showDetails,
   FileAction.moveToRecycleBin,
 };
-const _viewerActions = {
-  FileAction.download,
-  FileAction.copy,
-  FileAction.showVersionHistory,
-  FileAction.toggleFavorite,
-  FileAction.showDetails,
-};
+const _viewerActions = {FileAction.download};
 
 /// The actions in the menu of [item] for someone who holds [role] on it, in the
 /// order they appear. Left out, or for the Owner, that is all of them: sharing

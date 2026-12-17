@@ -45,10 +45,13 @@ Future<void> showFileActionMenu(
   Rect anchor, {
   ShareRole? role,
 }) async {
+  final items = fileActionMenuItems(item, role: role);
+  // A Viewer of a folder has nothing to do with it yet.
+  if (items.isEmpty) return;
   final action = await showAnchoredMenu<FileAction>(
     context,
     anchor: anchor,
-    items: fileActionMenuItems(item, role: role),
+    items: items,
   );
   if (action != null && context.mounted) {
     ref.read(fileActionsProvider).run(context, action, item);
