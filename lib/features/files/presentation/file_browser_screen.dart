@@ -196,7 +196,8 @@ class FileBrowserScreen extends ConsumerWidget {
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
                   error: (error, _) => _LoadError(
-                    ? error.message
+                    message: error is ApiException
+                        ? error.message
                         : kDebugMode
                         ? '$error'
                         : 'Something went wrong.',
