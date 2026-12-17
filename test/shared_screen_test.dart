@@ -3,10 +3,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/app/preview_content.dart';
 import 'package:om_cryfio/features/files/application/file_actions.dart';
 import 'package:om_cryfio/features/files/domain/file_item.dart';
 import 'package:om_cryfio/features/sharing/domain/sharing.dart';
-import 'package:om_cryfio/features/sharing/presentation/shared_sample_data.dart';
 import 'package:om_cryfio/features/sharing/presentation/shared_screen.dart';
 import 'package:om_cryfio/ui/file_activity.dart';
 import 'package:om_cryfio/ui/file_kind.dart';
@@ -14,7 +14,10 @@ import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/collaborator_avatars.dart';
 import 'package:om_cryfio/ui/widgets/file_type_icon.dart';
 import 'package:om_cryfio/ui/widgets/marquee_text.dart';
+import 'package:om_cryfio/ui/widgets/search_field.dart';
 import 'package:om_cryfio/ui/widgets/middle_ellipsis_text.dart';
+
+import 'support/sharing_fixtures.dart';
 
 void main() {
   // The scrolling text never stops, which would keep the screen from settling.
@@ -128,6 +131,47 @@ void main() {
       expect(invite.expiryText(DateTime(2026, 11, 27, 12)), 'Expired');
       expect(invite.expiryText(DateTime(2026, 12, 5)), 'Expired');
       expect(invite.isExpired(DateTime(2026, 11, 27, 11, 59)), isFalse);
+    });
+  });
+
+  group('without a backend', () {
+    testWidgets('both tabs say it is coming soon, under the same header', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const SharedScreen(),
+          ),
+        ),
+      );
+
+      expect(find.text('Shared'), findsOneWidget);
+      expect(find.widgetWithText(Tab, 'With me'), findsOneWidget);
+      expect(find.text('Coming soon'), findsOneWidget);
+      await openTab(tester, 'By me');
+      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.byType(SearchField), findsNothing);
+    });
+
+    testWidgets('example content, when given, shows the lists', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            previewContentProvider.overrideWithValue(
+              PreviewContent(sharedWithMe: sampleSharedWithMe),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const SharedScreen(),
+          ),
+        ),
+      );
+
+      expect(find.text('Contract.pdf'), findsOneWidget);
+      expect(find.text('Coming soon'), findsNothing);
     });
   });
 

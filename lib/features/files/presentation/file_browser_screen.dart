@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -152,6 +153,9 @@ class FileBrowserScreen extends ConsumerWidget {
               error: (error, _) => _LoadError(
                 message: error is ApiException
                     ? error.message
+                    // A debug build says what it was, to find the cause.
+                    : kDebugMode
+                    ? '$error'
                     : 'Something went wrong.',
                 onRetry: () => ref.invalidate(folderItemsProvider(folderId)),
               ),

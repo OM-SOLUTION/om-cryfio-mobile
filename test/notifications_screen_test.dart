@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:om_cryfio/app/preview_content.dart';
 import 'package:om_cryfio/features/notifications/application/notifications_providers.dart';
 import 'package:om_cryfio/features/notifications/domain/app_notification.dart';
 import 'package:om_cryfio/features/notifications/presentation/notification_card.dart';
-import 'package:om_cryfio/features/notifications/presentation/notification_sample_data.dart';
+
+import 'support/notification_fixtures.dart';
+
 import 'package:om_cryfio/features/notifications/presentation/notifications_screen.dart';
 import 'package:om_cryfio/features/sharing/presentation/invitation_card.dart';
 import 'package:om_cryfio/ui/file_activity.dart';
@@ -47,6 +50,7 @@ void main() {
     WidgetTester tester,
     List<AppNotification> items, {
     double width = 700,
+    PreviewContent? preview,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 3000);
@@ -54,6 +58,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         notificationsProvider.overrideWith(() => NotificationsNotifier(items)),
+        previewContentProvider.overrideWithValue(preview),
       ],
     );
     addTearDown(container.dispose);
@@ -85,7 +90,13 @@ void main() {
     });
 
     test('is sorted newest first', () {
-      final container = ProviderContainer();
+      final container = ProviderContainer(
+        overrides: [
+          notificationsProvider.overrideWith(
+            () => NotificationsNotifier(sampleNotifications(now)),
+          ),
+        ],
+      );
       addTearDown(container.dispose);
       final times = container
           .read(notificationsProvider)
@@ -269,9 +280,41 @@ void main() {
   });
 
   testWidgets('with nothing in the feed it says so', (tester) async {
-    await pump(tester, const []);
+    await pump(tester, const [], preview: const PreviewContent());
 
     expect(find.text('No notifications'), findsOneWidget);
+  });
+
+  testWidgets('with no backend and no example content it says coming soon', (
+    tester,
+  ) async {
+    await pump(tester, const []);
+
+    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.text('No notifications'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    // Nothing to mark.
+    final button = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.done_all),
+    );
+    expect(button.onPressed, isNull);
+  });
+
+  test('the feed is empty unless example content is given', () {
+    final bare = ProviderContainer();
+    addTearDown(bare.dispose);
+    expect(bare.read(notificationsProvider), isEmpty);
+    expect(bare.read(unreadNotificationCountProvider), 0);
+
+    final preview = ProviderContainer(
+      overrides: [
+        previewContentProvider.overrideWithValue(
+          PreviewContent(notifications: sampleNotifications),
+        ),
+      ],
+    );
+    addTearDown(preview.dispose);
+    expect(preview.read(notificationsProvider), isNotEmpty);
   });
 
   testWidgets('a long name is cut and what they did stays visible', (

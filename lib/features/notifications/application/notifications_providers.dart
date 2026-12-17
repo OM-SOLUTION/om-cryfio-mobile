@@ -1,23 +1,25 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:om_cryfio/app/preview_content.dart';
 import 'package:om_cryfio/features/notifications/domain/app_notification.dart';
-import 'package:om_cryfio/features/notifications/presentation/notification_sample_data.dart';
 
 /// The notification feed, newest first.
 ///
-/// PLACEHOLDER: the backend has no notification endpoints yet, so the feed
-/// starts as sample data (one example of every event) and answering or reading
-/// only changes it in memory. Replace [build] with a load from the backend
-/// (list, mark as read, answer) when it exists.
+/// PLACEHOLDER: the backend has no notification endpoints yet, so the feed is
+/// empty (the screen says it is coming soon) unless [previewContentProvider]
+/// holds example content, and answering or reading only changes it in memory.
+/// Replace [build] with a load from the backend (list, mark as read, answer)
+/// when it exists.
 class NotificationsNotifier extends Notifier<List<AppNotification>> {
-  /// [seed] is for tests; left out, the feed is the samples.
+  /// [seed] is for tests; left out, the feed is the preview content, if any.
   NotificationsNotifier([this._seed]);
 
   final List<AppNotification>? _seed;
 
   @override
   List<AppNotification> build() {
-    final list = [..._seed ?? sampleNotifications(DateTime.now())];
+    final preview = ref.read(previewContentProvider)?.notifications;
+    final list = [...?_seed ?? preview?.call(DateTime.now())];
     list.sort((a, b) => b.at.compareTo(a.at));
     return list;
   }
