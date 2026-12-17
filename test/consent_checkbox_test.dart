@@ -101,24 +101,4 @@ void main() {
     await tester.pump();
     expect(current().onPressed, isNull);
   });
-
-  testWidgets('a link says coming soon until the texts exist', (tester) async {
-    tester.view.devicePixelRatio = 3;
-    tester.view.physicalSize = const Size(1080, 2400);
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: RegisterScreen(onBackToLogin: () {}),
-        ),
-      ),
-    );
-
-    await tester.ensureVisible(find.text('Terms of Service'));
-    await tester.tap(find.text('Terms of Service'));
-    await tester.pump();
-
-    expect(find.text('Coming soon'), findsOneWidget);
-  });
 }

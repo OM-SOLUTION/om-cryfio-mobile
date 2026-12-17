@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:om_cryfio/features/auth/application/registration_error_message.dart';
 import 'package:om_cryfio/features/auth/application/registration_flow_providers.dart';
 import 'package:om_cryfio/features/auth/application/registration_rules.dart';
@@ -12,11 +11,11 @@ import 'package:om_cryfio/ui/theme/app_theme.dart';
 import 'package:om_cryfio/ui/widgets/auth_links_row.dart';
 import 'package:om_cryfio/ui/widgets/auth_scaffold.dart';
 import 'package:om_cryfio/ui/widgets/code_input.dart';
-import 'package:om_cryfio/ui/widgets/coming_soon.dart';
 import 'package:om_cryfio/ui/widgets/consent_checkbox.dart';
 import 'package:om_cryfio/ui/widgets/dark_pill_button.dart';
 import 'package:om_cryfio/ui/widgets/pill_text_field.dart';
 import 'package:om_cryfio/ui/widgets/status_banner.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 enum RegisterStep { details, code, password, done }
 
@@ -342,9 +341,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ConsentCheckbox(
               value: _agreed,
               onChanged: _busy ? null : (v) => setState(() => _agreed = v),
-              // The texts do not exist yet.
-              onTerms: () => showComingSoon(context),
-              onPrivacy: () => showComingSoon(context),
+              onTerms: () => launchUrl(
+                Uri.parse('https://omcryfio.online/terms'),
+                mode: LaunchMode.externalApplication,
+              ),
+              onPrivacy: () => launchUrl(
+                Uri.parse('https://omcryfio.online/privacy'),
+                mode: LaunchMode.externalApplication,
+              ),
             ),
             DarkPillButton(
               label: 'Continue',
