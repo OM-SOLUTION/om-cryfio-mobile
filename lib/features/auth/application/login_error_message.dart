@@ -1,3 +1,4 @@
+import 'package:om_cryfio/core/network/api_response.dart';
 import 'package:om_cryfio/features/auth/application/login_flow.dart';
 import 'package:om_cryfio/features/auth/data/datasources/auth_api.dart';
 
@@ -18,6 +19,11 @@ String loginErrorMessage(Object error) {
     }
     if (status == 429) {
       return 'Too many attempts. Wait a moment and try again.';
+    }
+    // The backend sends this only after the password has been proven, so it
+    // tells a stranger nothing about the account.
+    if (error.code == ApiErrorCode.accountSuspended) {
+      return 'Your account is suspended. Contact support.';
     }
     if (status == 400 || status == 401 || status == 403 || status == 404) {
       return 'The email or password is not correct.';

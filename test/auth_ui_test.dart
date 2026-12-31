@@ -204,7 +204,7 @@ void main() {
 
   group('login screen', () {
     /// A real session whose server answers every request with [status].
-    SessionService sessionRejectingWith(int status) {
+    SessionService sessionRejectingWith(int status, {String? code}) {
       final dio = Dio(BaseOptions(baseUrl: 'http://localhost'));
       dio.interceptors.add(
         InterceptorsWrapper(
@@ -214,7 +214,11 @@ void main() {
               response: Response<dynamic>(
                 requestOptions: options,
                 statusCode: status,
-                data: const {'success': false, 'message': 'backend detail'},
+                data: {
+                  'success': false,
+                  'code': ?code,
+                  'message': 'backend detail',
+                },
               ),
               type: DioExceptionType.badResponse,
             ),
@@ -365,6 +369,26 @@ void main() {
         expect(find.widgetWithText(FilledButton, 'Log in'), findsOneWidget);
       },
     );
+
+    testWidgets('a suspended account is told so, not "wrong password"', (
+      tester,
+    ) async {
+      await pumpLogin(
+        tester,
+        sessionRejectingWith(403, code: 'ACCOUNT_SUSPENDED'),
+      );
+
+      await tester.enterText(find.byType(TextFormField).at(0), 'a@b.c');
+      await tester.enterText(find.byType(TextFormField).at(1), 'secret');
+      await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Your account is suspended. Contact support.'),
+        findsOneWidget,
+      );
+      expect(find.text('The email or password is not correct.'), findsNothing);
+    });
 
     testWidgets('the password can be shown and hidden', (tester) async {
       await pumpLogin(tester, sessionRejectingWith(401));
