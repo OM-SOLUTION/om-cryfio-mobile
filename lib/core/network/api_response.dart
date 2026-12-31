@@ -16,6 +16,7 @@ abstract final class ApiErrorCode {
   static const registrationExpired = 'REGISTRATION_EXPIRED';
   static const registrationTokenInvalid = 'REGISTRATION_TOKEN_INVALID';
   static const loginAttemptsExceeded = 'LOGIN_ATTEMPTS_EXCEEDED';
+  static const accountSuspended = 'ACCOUNT_SUSPENDED';
   static const rateLimitExceeded = 'RATE_LIMIT_EXCEEDED';
   static const rateLimitUnavailable = 'RATE_LIMIT_UNAVAILABLE';
   static const requestBodyTooLarge = 'REQUEST_BODY_TOO_LARGE';
